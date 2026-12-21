@@ -33,7 +33,9 @@ class AppHelper
 
         $phpCliInfo = 'PHP function proc_open is disabled and cannot fetch information';
         if (function_exists('proc_open') && ! in_array('proc_open', $disableFunctions)) {
-            $phpCliInfo = CommandUtility::getPhpProcess(['-v'])->run()->getOutput();
+            $phpProcess = CommandUtility::getPhpProcess(['-v'])->run();
+
+            $phpCliInfo = $phpProcess->isSuccessful() ? $phpProcess->getOutput() : $phpProcess->getErrorOutput();
         }
 
         $systemInfo = [

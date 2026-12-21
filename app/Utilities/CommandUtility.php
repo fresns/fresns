@@ -10,6 +10,7 @@ namespace App\Utilities;
 
 use Illuminate\Support\Str;
 use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\PhpExecutableFinder;
 use Symfony\Component\Process\Process;
 
 class CommandUtility
@@ -58,47 +59,44 @@ class CommandUtility
     {
         $instance = static::make();
 
+        // php: prefer the CLI binary of the running PHP (PHP_BINARY in cli, PHP_BINDIR/php in php-fpm)
+        if ($name === 'php' && $php = (new PhpExecutableFinder())->find(false)) {
+            return $php;
+        }
+
         $extraDirs = array_merge($instance->defaultExtraDirs, $extraDirs);
 
         $extraDirs = array_map(fn ($dir) => rtrim($dir, '/'), $extraDirs);
 
         $path = $instance->executableFinder->find($name, null, $extraDirs);
 
-        if (empty($path)) {
-            $disableFunctions = explode(',', ini_get('disable_functions'));
+        if ($path) {
+            return $path;
+        }
 
-            if (function_exists('shell_exec') && ! in_array('shell_exec', $disableFunctions)) {
-                switch ($name) {
-                    case 'php':
-                        $path = shell_exec('which php');
-                        break;
+        $defaultPath = match ($name) {
+            'php' => \PHP_BINDIR.'/php',
+            'composer' => '/usr/bin/composer',
+            default => null,
+        };
 
-                    case 'composer':
-                        $path = shell_exec('which composer');
-                        break;
+        if (is_null($defaultPath)) {
+            return null;
+        }
 
-                    default:
-                        return $path;
-                }
+        $disableFunctions = array_map('trim', explode(',', (string) ini_get('disable_functions')));
 
-                return trim($path);
-            }
+        if (function_exists('shell_exec') && ! in_array('shell_exec', $disableFunctions)) {
+            // shell_exec returns null or false when nothing is found
+            $path = trim((string) shell_exec("which {$name} 2>/dev/null"));
 
-            switch ($name) {
-                case 'php':
-                    return '/usr/bin/php';
-                    break;
-
-                case 'composer':
-                    return '/usr/bin/composer';
-                    break;
-
-                default:
-                    return $path;
+            if ($path) {
+                return $path;
             }
         }
 
-        return $path;
+        // not verifiable (empty PATH in php-fpm, open_basedir or directory permission), use the conventional location
+        return $defaultPath;
     }
 
     public static function getPhpProcess(array $argument): mixed
@@ -108,7 +106,9 @@ class CommandUtility
         $php = $instance->findBinary('php');
 
         if (empty($php)) {
-            throw new \RuntimeException("Please check php command parent directory permission, you can use command like: 'namei -l /www/server/php/83/bin/php'");
+            $phpPath = \PHP_BINDIR.'/php';
+
+            throw new \RuntimeException("Please check php command parent directory permission, you can use command like: 'namei -l {$phpPath}'");
         }
 
         return $instance->createProcess([$php, ...$argument]);
