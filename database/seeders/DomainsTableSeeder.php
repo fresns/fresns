@@ -42,8 +42,8 @@ class DomainsTableSeeder extends Seeder
                 'deleted_at' => null,
             ],
             [
-                'domain' => 'fresns.com',
-                'host' => 'developer.fresns.com',
+                'domain' => 'fresns.org',
+                'host' => 'developer.fresns.org',
                 'post_count' => 0,
                 'comment_count' => 0,
                 'is_enabled' => 1,
@@ -52,8 +52,8 @@ class DomainsTableSeeder extends Seeder
                 'deleted_at' => null,
             ],
             [
-                'domain' => 'fresns.com',
-                'host' => 'marketplace.fresns.com',
+                'domain' => 'fresns.org',
+                'host' => 'apps.fresns.org',
                 'post_count' => 0,
                 'comment_count' => 0,
                 'is_enabled' => 1,
@@ -62,8 +62,8 @@ class DomainsTableSeeder extends Seeder
                 'deleted_at' => null,
             ],
             [
-                'domain' => 'fresns.com',
-                'host' => 'space.fresns.com',
+                'domain' => 'fresns.org',
+                'host' => 'hub.fresns.org',
                 'post_count' => 0,
                 'comment_count' => 0,
                 'is_enabled' => 1,
@@ -72,8 +72,8 @@ class DomainsTableSeeder extends Seeder
                 'deleted_at' => null,
             ],
             [
-                'domain' => 'fresns.com',
-                'host' => 'docs.fresns.com',
+                'domain' => 'fresns.org',
+                'host' => 'docs.fresns.org',
                 'post_count' => 0,
                 'comment_count' => 0,
                 'is_enabled' => 1,
