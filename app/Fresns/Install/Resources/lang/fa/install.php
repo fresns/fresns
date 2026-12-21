@@ -32,7 +32,7 @@ return [
     'intro_next_btn' => 'بزن بریم!',
     // server
     'server_title' => 'نیازمندی‌های سرور',
-    'server_check_php_version' => 'PHP 8.2+',
+    'server_check_php_version' => 'PHP 8.3+',
     'server_check_composer_version' => 'Composer 2.5+',
     'server_check_https' => 'HTTPS برای سایت‌ها توصیه می‌شود',
     'server_check_folder_ownership' => 'مالکیت پوشه',

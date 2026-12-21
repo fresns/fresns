@@ -29,7 +29,7 @@ class WebController extends Controller
 
         $langs = config('install.langs');
 
-        $phpVersion = version_compare(PHP_VERSION, '8.2', '>=');
+        $phpVersion = version_compare(PHP_VERSION, '8.3', '>=');
         $isHttps = $request->getScheme() == 'https';
 
         // composerVersion
@@ -91,7 +91,7 @@ class WebController extends Controller
 
         switch ($type) {
             case 'phpVersion':
-                $phpVersion = version_compare(PHP_VERSION, '8.2', '>=');
+                $phpVersion = version_compare(PHP_VERSION, '8.3', '>=');
 
                 $code = $phpVersion ? 0 : 10000;
                 break;
@@ -132,7 +132,7 @@ class WebController extends Controller
                 break;
 
             case 'all':
-                $phpVersion = version_compare(PHP_VERSION, '8.2', '>=');
+                $phpVersion = version_compare(PHP_VERSION, '8.3', '>=');
 
                 $folderOwnership = $this->folderOwnership();
 
