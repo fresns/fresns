@@ -13,7 +13,7 @@ use App\Models\Config;
 use App\Models\SessionKey;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\View;
 
 class AppController extends Controller
 {
@@ -119,8 +119,6 @@ class AppController extends Controller
                     return back()->with('failure', __('FsLang::tips.install_not_entered_directory'));
                 }
 
-                $isTheme = Str::contains($appDirectory, 'themes/');
-
                 // plugin-manager
                 $exitCode = Artisan::call('market:require', [
                     'fskey' => $appDirectory,
@@ -198,6 +196,24 @@ class AppController extends Controller
         }
 
         return \response($output."\n".__('FsLang::tips.uninstallFailure'));
+    }
+
+    // explore, only App Center pages can be embedded
+    public function explore(Request $request)
+    {
+        $appCenterUrl = View::shared('appCenterUrl');
+
+        $url = $request->query('url');
+
+        $isAppCenterUrl = is_string($url)
+            && parse_url($url, PHP_URL_SCHEME) === parse_url($appCenterUrl, PHP_URL_SCHEME)
+            && parse_url($url, PHP_URL_HOST) === parse_url($appCenterUrl, PHP_URL_HOST);
+
+        if (! $isAppCenterUrl) {
+            $url = $appCenterUrl;
+        }
+
+        return view('FsView::app-center.iframe', compact('url'));
     }
 
     // iframe

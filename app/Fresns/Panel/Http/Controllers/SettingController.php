@@ -38,7 +38,8 @@ class SettingController extends Controller
 
     public function update(Request $request)
     {
-        if ($request->path && Str::startsWith($request->path, config('FsConfig.route_blacklist'))) {
+        $panelPath = trim((string) $request->panel_path, " \t\n\r\0\x0B/");
+        if ($panelPath && Str::startsWith($panelPath.'/', config('FsConfig.route_blacklist'))) {
             return back()->with('failure', __('FsLang::tips.secure_entry_route_conflicts'));
         }
 

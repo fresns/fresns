@@ -77,8 +77,6 @@ class AppManageController extends Controller
                 'output' => Artisan::output()."\n".$message,
             ],
         ], 200);
-
-        return back()->with('failure', __('FsLang::tips.installFailure'));
     }
 
     public function pluginUpdate(Request $request)
