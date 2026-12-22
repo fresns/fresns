@@ -35,14 +35,14 @@
     ],
     "require": {
         "php": "^8.3",
-        "laravel/framework": "^13.48",
+        "laravel/framework": "^13.49",
         "laravel/tinker": "^3.2",
         "laravel/ui": "^4.6",
-        "fresns/dto": "^1.3",
-        "fresns/cmd-word-manager": "^1.6",
-        "fresns/plugin-manager": "^3.4",
+        "fresns/dto": "^1.4",
+        "fresns/cmd-word-manager": "^1.7",
+        "fresns/plugin-manager": "^3.5",
         "fresns/theme-manager": "^3.2",
-        "fresns/market-manager": "^4.2",
+        "fresns/market-manager": "^4.4",
         "hisorange/browser-detect": "^5.1",
         "nelexa/zip": "^4.1"
     },
@@ -79,7 +79,7 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1 --timeout=0\" \"php artisan pail --timeout=0\" \"npm run dev\" --names=server,queue,logs,vite --kill-others"
+            "@php artisan dev"
         ],
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
