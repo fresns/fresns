@@ -13,8 +13,8 @@ use App\Helpers\CacheHelper;
 use App\Models\App;
 use App\Models\Config;
 use App\Utilities\AppUtility;
+use App\Utilities\CommandUtility;
 use Illuminate\Support\Facades\Cache;
-use Symfony\Component\Process\PhpExecutableFinder;
 
 class UpgradeController extends Controller
 {
@@ -99,8 +99,7 @@ class UpgradeController extends Controller
     // auto upgrade fresns
     public function autoUpgrade()
     {
-        $phpPath = (new PhpExecutableFinder)->find();
-        if (! $phpPath) {
+        if (! CommandUtility::getPhpProcess(['-v'])->run()->isSuccessful()) {
             abort(403, 'php command not found');
         }
 
@@ -111,7 +110,7 @@ class UpgradeController extends Controller
 
         Cache::put('autoUpgradeStep', 1);
 
-        passthru($phpPath.' '.base_path('artisan').' fresns:upgrade > /dev/null &');
+        passthru(escapeshellarg(CommandUtility::findBinary('php')).' '.escapeshellarg(base_path('artisan')).' fresns:upgrade > /dev/null &');
 
         return $this->successResponse('upgrade');
     }
@@ -119,8 +118,7 @@ class UpgradeController extends Controller
     // manual upgrade fresns
     public function manualUpgrade()
     {
-        $phpPath = (new PhpExecutableFinder)->find();
-        if (! $phpPath) {
+        if (! CommandUtility::getPhpProcess(['-v'])->run()->isSuccessful()) {
             abort(403, 'php command not found');
         }
 
@@ -130,7 +128,7 @@ class UpgradeController extends Controller
         }
         Cache::put('manualUpgradeStep', 1);
 
-        passthru($phpPath.' '.base_path('artisan').' fresns:manual-upgrade > /dev/null &');
+        passthru(escapeshellarg(CommandUtility::findBinary('php')).' '.escapeshellarg(base_path('artisan')).' fresns:manual-upgrade > /dev/null &');
 
         return $this->successResponse('upgrade');
     }

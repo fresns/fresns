@@ -135,6 +135,9 @@ return [
 
     'http_proxy' => env('HTTP_PROXY', ''),
 
+    // directories of the php and composer commands, used first when set
+    'cli_path' => env('CLI_PATH', ''),
+
     'trusted_proxies' => env('TRUSTED_PROXIES', ''),
 
 ];
