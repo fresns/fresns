@@ -33,7 +33,7 @@ return [
     'menu_extends' => 'افزونه‌ها',
     'menu_clients' => 'کلاینت‌ها',
     'menu_app_center' => 'مرکز برنامه‌ها',
-    'menu_marketplace' => 'بازارچه',
+    'menu_explore' => 'اکتشاف',
     // Sidebar menus
     'sidebar_home' => 'خانه',
     'sidebar_admins' => 'مدیران',
@@ -326,7 +326,6 @@ return [
     'support_sponsor' => 'حامی',
     'support_join' => 'به Fresns بپیوندید',
     'support_community' => 'جامعه',
-    'support_marketplace' => 'بازارچه',
     'system_info' => 'اطلاعات سیستم',
     'system_info_server' => 'معماری سرور',
     'system_info_web' => 'سرور وب',
@@ -512,7 +511,7 @@ return [
     'wallet_withdraw_sum_limit' => 'محدودیت کل برداشت روزانه',
     // System-Storage
     'storage_service_config' => 'پیکربندی سرویس',
-    'storage_service_config_desc' => 'ارائه‌دهندگان سرویس ذخیره‌سازی می‌توانند گزینه‌های افزونه بیشتری را در بازارچه Fresns نصب کنند',
+    'storage_service_config_desc' => 'ارائه‌دهندگان سرویس ذخیره‌سازی می‌توانند گزینه‌های افزونه بیشتری را در مرکز برنامه‌های Fresns نصب کنند',
     'storage_function_config' => 'پیکربندی عملکرد',
     'storage_function_image_config' => 'عملکرد تصویر',
     'storage_function_image_config_desc' => 'نام سبک‌ها یا پارامترهای پیشرفته قابل پیکربندی است. "شناسه فاصله" معمول "!" ، "-" ، "_" است. پارامترهای پیشرفته پشتیبانی می‌شوند، به مستندات توسعه‌دهنده ارائه‌دهنده ذخیره‌سازی مراجعه کنید',

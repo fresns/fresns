@@ -33,7 +33,7 @@ return [
     'menu_extends' => 'विस्तार',
     'menu_clients' => 'ग्राहकों',
     'menu_app_center' => 'एप्लिकेशन केंद्र',
-    'menu_marketplace' => 'मंडी',
+    'menu_explore' => 'अन्वेषण',
     // Sidebar menus
     'sidebar_home' => 'घर',
     'sidebar_admins' => 'व्यवस्थापक',
@@ -326,7 +326,6 @@ return [
     'support_sponsor' => 'प्रायोजक',
     'support_join' => 'हमसे जुड़ें',
     'support_community' => 'समर्थन समुदाय',
-    'support_marketplace' => 'आवेदन बाजार',
     'system_info' => 'सिस्टम संदेश',
     'system_info_server' => 'सर्वर सिस्टम',
     'system_info_web' => 'वेब चल रहा है',
@@ -512,7 +511,7 @@ return [
     'wallet_withdraw_sum_limit' => 'दैनिक निकासी टोपी',
     // System-Storage
     'storage_service_config' => 'भंडारण विन्यास',
-    'storage_service_config_desc' => 'स्टोरेज सेवा प्रदाता ऐप स्टोर में अधिक विकल्प स्थापित कर सकते हैं',
+    'storage_service_config_desc' => 'स्टोरेज सेवा प्रदाता एप्लिकेशन केंद्र में अधिक विकल्प स्थापित कर सकते हैं',
     'storage_function_config' => 'समारोह विन्यास',
     'storage_function_image_config' => 'छवि प्रसंस्करण समारोह विन्यास',
     'storage_function_image_config_desc' => 'शैली के नाम या उन्नत पैरामीटर को कॉन्फ़िगर किया जा सकता है। टेस्ट छवि संपीड़न, ज़ूम, वॉटरमार्किंग इत्यादि, सामान्य "अंतराल पहचानकर्ता" आधा चौड़ाई वर्ण "!", "-", "_" है। उन्नत पैरामीटर का समर्थन करें, और स्टोरेज सेवा प्रदाता के डेवलपर दस्तावेज़ देखें।',

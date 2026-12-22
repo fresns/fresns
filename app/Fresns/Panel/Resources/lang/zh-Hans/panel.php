@@ -33,7 +33,7 @@ return [
     'menu_extends' => '扩展',
     'menu_clients' => '客户端',
     'menu_app_center' => '应用中心',
-    'menu_marketplace' => '应用市场',
+    'menu_explore' => '探索',
     // Sidebar menus
     'sidebar_home' => '首页',
     'sidebar_admins' => '管理员',
@@ -326,7 +326,6 @@ return [
     'support_sponsor' => '赞助我们',
     'support_join' => '加入我们',
     'support_community' => '支持社区',
-    'support_marketplace' => '应用市场',
     'system_info' => '系统信息',
     'system_info_server' => '服务器系统',
     'system_info_web' => 'Web 运行环境',
@@ -512,7 +511,7 @@ return [
     'wallet_withdraw_sum_limit' => '每日提现总金额上限',
     // System-Storage
     'storage_service_config' => '存储配置',
-    'storage_service_config_desc' => '存储服务商可在应用商店安装更多选择',
+    'storage_service_config_desc' => '存储服务商可在应用中心安装更多选择',
     'storage_function_config' => '功能配置',
     'storage_function_image_config' => '图片处理功能配置',
     'storage_function_image_config_desc' => '可以配置样式名或高级参数。可实时处理图片压缩、缩放、打水印等各种功能，常见的“间隔标识符”为半角字符 “!”、“-”、“_” 三种。支持高级参数，写法见存储服务商的开发者文档。',

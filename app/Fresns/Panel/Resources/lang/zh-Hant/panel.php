@@ -33,7 +33,7 @@ return [
     'menu_extends' => '擴充',
     'menu_clients' => '使用者端',
     'menu_app_center' => '應用中心',
-    'menu_marketplace' => '應用市場',
+    'menu_explore' => '探索',
     // Sidebar menus
     'sidebar_home' => '首頁',
     'sidebar_admins' => '管理員',
@@ -326,7 +326,6 @@ return [
     'support_sponsor' => '贊助我們',
     'support_join' => '加入我們',
     'support_community' => '支援社區',
-    'support_marketplace' => '應用市場',
     'system_info' => '系統信息',
     'system_info_server' => '伺服器系統',
     'system_info_web' => 'Web 運行環境',
@@ -512,7 +511,7 @@ return [
     'wallet_withdraw_sum_limit' => '每日提現總金額上限',
     // System-Storage
     'storage_service_config' => '存儲配置',
-    'storage_service_config_desc' => '存儲服務商可在應用商店安裝更多選擇',
+    'storage_service_config_desc' => '存儲服務商可在應用中心安裝更多選擇',
     'storage_function_config' => '功能配置',
     'storage_function_image_config' => '圖片處理功能配置',
     'storage_function_image_config_desc' => '可以配置樣式名或高級參數。可實時處理圖片壓縮、縮放、打水印等各種功能，常見的“間隔標識符”為半角字符 “!”、“-”、“_” 三種。支援高級參數，寫法見存儲服務商的開發者文檔。',

@@ -33,7 +33,7 @@ return [
     'menu_extends' => 'Расширяется',
     'menu_clients' => 'Клиенты',
     'menu_app_center' => 'Центр приложений',
-    'menu_marketplace' => 'Рынок',
+    'menu_explore' => 'Исследовать',
     // Sidebar menus
     'sidebar_home' => 'Дома',
     'sidebar_admins' => 'Админы',
@@ -326,7 +326,6 @@ return [
     'support_sponsor' => 'Спонсор',
     'support_join' => 'Присоединяйтесь к нам',
     'support_community' => 'Сообщество поддержки',
-    'support_marketplace' => 'Рынок приложений',
     'system_info' => 'Системное сообщение',
     'system_info_server' => 'Серверная система',
     'system_info_web' => 'Веб-среда',
@@ -512,7 +511,7 @@ return [
     'wallet_withdraw_sum_limit' => 'Ежедневная колпачок вывода',
     // System-Storage
     'storage_service_config' => 'Конфигурация хранения',
-    'storage_service_config_desc' => 'Поставщики услуг хранения могут устанавливать больше вариантов в App Store',
+    'storage_service_config_desc' => 'Поставщики услуг хранения могут устанавливать больше вариантов в Центре приложений',
     'storage_function_config' => 'Конфигурация функции',
     'storage_function_image_config' => 'Конфигурация функции обработки изображений',
     'storage_function_image_config_desc' => 'Имена стилей или расширенные параметры могут быть настроены. Испытание сжатия изображений, зум, водяные знаки и т. Д., Общий «интервал идентификатора» - это генерал шириной символов «!», «-», «_». Поддержка расширенных параметров и см. Документацию разработчиков поставщика услуг хранения',

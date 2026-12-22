@@ -33,7 +33,7 @@ return [
     'menu_extends' => 'Se extende',
     'menu_clients' => 'Clientes',
     'menu_app_center' => 'Centro de aplicação',
-    'menu_marketplace' => 'Mercado',
+    'menu_explore' => 'Explorar',
     // Sidebar menus
     'sidebar_home' => 'Lar',
     'sidebar_admins' => 'Admins',
@@ -326,7 +326,6 @@ return [
     'support_sponsor' => 'Patrocinador',
     'support_join' => 'Junte-se a nós',
     'support_community' => 'Comunidade de apoio',
-    'support_marketplace' => 'Mercado de aplicativos',
     'system_info' => 'Mensagem do sistema',
     'system_info_server' => 'Sistema de servidor',
     'system_info_web' => 'Ambiente de funcionamento da web',
@@ -512,7 +511,7 @@ return [
     'wallet_withdraw_sum_limit' => 'Tampa de retirada diária',
     // System-Storage
     'storage_service_config' => 'Configuração de armazenamento',
-    'storage_service_config_desc' => 'Provedores de serviços de armazenamento podem instalar mais opções na App Store',
+    'storage_service_config_desc' => 'Provedores de serviços de armazenamento podem instalar mais opções no Centro de aplicação',
     'storage_function_config' => 'Configuração da função',
     'storage_function_image_config' => 'Configuração da função de processamento de imagem',
     'storage_function_image_config_desc' => 'Nomes de estilo ou parâmetros avançados podem ser configurados. Teste de compressão de imagem, zoom, marca d\'água, etc., identificador de intervalo comum "é caracteres de meia largura"! "," - "," _ ". Suporte parâmetros avançados e consulte a documentação do desenvolvedor do provedor de serviços de armazenamento',

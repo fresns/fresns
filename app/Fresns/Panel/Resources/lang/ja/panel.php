@@ -33,7 +33,7 @@ return [
     'menu_extends' => '伸びる',
     'menu_clients' => 'クライアント',
     'menu_app_center' => 'アプリセンター',
-    'menu_marketplace' => '市場',
+    'menu_explore' => '探索',
     // Sidebar menus
     'sidebar_home' => '家',
     'sidebar_admins' => 'アドミン',
@@ -326,7 +326,6 @@ return [
     'support_sponsor' => 'スポンサー',
     'support_join' => '参加しませんか',
     'support_community' => 'コミュニティをサポートします',
-    'support_marketplace' => 'アプリケーションマーケット',
     'system_info' => 'システムメッセージ',
     'system_info_server' => 'サーバーシステム',
     'system_info_web' => 'Webランニング環境',
@@ -512,7 +511,7 @@ return [
     'wallet_withdraw_sum_limit' => '毎日の撤退キャップ',
     // System-Storage
     'storage_service_config' => 'ストレージ構成',
-    'storage_service_config_desc' => 'ストレージサービスプロバイダは、App Storeにさらに選択をインストールできます。',
+    'storage_service_config_desc' => 'ストレージサービスプロバイダは、アプリセンターでさらに選択をインストールできます。',
     'storage_function_config' => '機能構成',
     'storage_function_image_config' => '画像処理機能の設定',
     'storage_function_image_config_desc' => 'スタイル名または高度なパラメータを設定できます。テスト画像圧縮、ズーム、透かし入れなど、一般的な「間隔識別子」は半角文字「！」、「 - 」、「_」です。高度なパラメータをサポートし、ストレージサービスプロバイダの開発者のマニュアルを参照してください。',

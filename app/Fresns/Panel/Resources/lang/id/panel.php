@@ -33,7 +33,7 @@ return [
     'menu_extends' => 'Extends',
     'menu_clients' => 'Klien',
     'menu_app_center' => 'Pusat Aplikasi',
-    'menu_marketplace' => 'Pasar',
+    'menu_explore' => 'Jelajahi',
     // Sidebar menus
     'sidebar_home' => 'Rumah',
     'sidebar_admins' => 'Admin',
@@ -326,7 +326,6 @@ return [
     'support_sponsor' => 'Sponsor',
     'support_join' => 'Bergabunglah dengan Fresns',
     'support_community' => 'Masyarakat',
-    'support_marketplace' => 'Pasar',
     'system_info' => 'Sistem Informasi',
     'system_info_server' => 'Arsitektur Server',
     'system_info_web' => 'Server Web',
@@ -512,7 +511,7 @@ return [
     'wallet_withdraw_sum_limit' => 'Topi penarikan harian',
     // System-Storage
     'storage_service_config' => 'Konfigurasi penyimpanan',
-    'storage_service_config_desc' => 'Penyedia Layanan Penyimpanan dapat menginstal lebih banyak pilihan di App Store',
+    'storage_service_config_desc' => 'Penyedia Layanan Penyimpanan dapat menginstal lebih banyak pilihan di Pusat Aplikasi',
     'storage_function_config' => 'Konfigurasi fungsi',
     'storage_function_image_config' => 'Konfigurasi fungsi pemrosesan gambar',
     'storage_function_image_config_desc' => 'Nama gaya atau parameter canggih dapat dikonfigurasi. Uji kompresi gambar, zoom, watermarking, dll., "Pengidentifikasi interval" umum adalah karakter setengah lebar "!" - "," _ " Mendukung parameter canggih, dan lihat dokumentasi pengembang dari penyedia layanan penyimpanan',

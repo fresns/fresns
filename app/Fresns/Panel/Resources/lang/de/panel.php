@@ -33,7 +33,7 @@ return [
     'menu_extends' => 'Erweitert',
     'menu_clients' => 'Kunden',
     'menu_app_center' => 'App-Zentrum',
-    'menu_marketplace' => 'Marketplace',
+    'menu_explore' => 'Erkunden',
     // Sidebar menus
     'sidebar_home' => 'Zuhause',
     'sidebar_admins' => 'Admins',
@@ -326,7 +326,6 @@ return [
     'support_sponsor' => 'Förderer',
     'support_join' => 'begleiten Sie uns',
     'support_community' => 'Unterstützungsgemeinschaft',
-    'support_marketplace' => 'Anwendungsmarkt',
     'system_info' => 'Systemnachricht',
     'system_info_server' => 'Serversystem',
     'system_info_web' => 'Netzlaufumgebung',
@@ -512,7 +511,7 @@ return [
     'wallet_withdraw_sum_limit' => 'Tägliche Auszahlungskappe',
     // System-Storage
     'storage_service_config' => 'Speicherkonfiguration',
-    'storage_service_config_desc' => 'Speicherdienstleister können mehr Auswahlmöglichkeiten im App Store installieren',
+    'storage_service_config_desc' => 'Speicherdienstleister können mehr Auswahlmöglichkeiten im App-Zentrum installieren',
     'storage_function_config' => 'Funktionskonfiguration',
     'storage_function_image_config' => 'Bildverarbeitungsfunktionskonfiguration',
     'storage_function_image_config_desc' => 'Stilnamen oder erweiterte Parameter können konfiguriert werden. Testbildkomprimierung, Zoom, Zoom, Wasserzeichen usw., gemeinsame "Intervallidentifier" ist halbbreiten Zeichen "!", "-", "_". Unterstützen Sie erweiterte Parameter und sehen Sie die Entwicklerdokumentation des Speicherdienstleisters',

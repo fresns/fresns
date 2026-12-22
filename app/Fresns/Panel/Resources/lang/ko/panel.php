@@ -33,7 +33,7 @@ return [
     'menu_extends' => '확장',
     'menu_clients' => '클라이언트',
     'menu_app_center' => '앱 센터',
-    'menu_marketplace' => '시장',
+    'menu_explore' => '탐색하다',
     // Sidebar menus
     'sidebar_home' => '집',
     'sidebar_admins' => 'admins',
@@ -326,7 +326,6 @@ return [
     'support_sponsor' => '스폰서',
     'support_join' => '우리와 함께하십시오',
     'support_community' => '커뮤니티 지원',
-    'support_marketplace' => '신청 시장',
     'system_info' => '시스템 메시지',
     'system_info_server' => '서버 시스템',
     'system_info_web' => '웹 실행 환경',
@@ -512,7 +511,7 @@ return [
     'wallet_withdraw_sum_limit' => '일일 철수 캡',
     // System-Storage
     'storage_service_config' => '스토리지 구성',
-    'storage_service_config_desc' => '스토리지 서비스 제공 업체는 앱 스토어에 더 많은 선택권을 설치할 수 있습니다',
+    'storage_service_config_desc' => '스토리지 서비스 제공 업체는 앱 센터에서 더 많은 선택권을 설치할 수 있습니다',
     'storage_function_config' => '기능 구성',
     'storage_function_image_config' => '이미지 처리 기능 구성',
     'storage_function_image_config_desc' => '스타일 이름 또는 고급 매개 변수를 구성 할 수 있습니다. 테스트 이미지 압축, 줌, 워터 마킹 등, 공통 "간격 식별자"는 반 폭 문자 "!", "-", "_"입니다. 고급 매개 변수를 지원하고 스토리지 서비스 공급자의 개발자 설명서를 참조하십시오',

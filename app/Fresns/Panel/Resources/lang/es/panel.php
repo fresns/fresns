@@ -33,7 +33,7 @@ return [
     'menu_extends' => 'Expansión',
     'menu_clients' => 'Clientela',
     'menu_app_center' => 'Centro de aplicaciones',
-    'menu_marketplace' => 'Mercado',
+    'menu_explore' => 'Explorar',
     // Sidebar menus
     'sidebar_home' => 'Casa',
     'sidebar_admins' => 'Administradores',
@@ -326,7 +326,6 @@ return [
     'support_sponsor' => 'Patrocinador',
     'support_join' => 'Únete a nosotros',
     'support_community' => 'Comunidad de apoyo',
-    'support_marketplace' => 'Mercado de aplicaciones',
     'system_info' => 'Mensaje del sistema',
     'system_info_server' => 'Sistema de servidor',
     'system_info_web' => 'Entorno de ejecución web',
@@ -512,7 +511,7 @@ return [
     'wallet_withdraw_sum_limit' => 'Casquillo de retiro diario',
     // System-Storage
     'storage_service_config' => 'Configuración de almacenamiento',
-    'storage_service_config_desc' => 'Los proveedores de servicios de almacenamiento pueden instalar más opciones en la App Store',
+    'storage_service_config_desc' => 'Los proveedores de servicios de almacenamiento pueden instalar más opciones en el Centro de aplicaciones',
     'storage_function_config' => 'Configuración de la función',
     'storage_function_image_config' => 'Configuración de la función de procesamiento de imágenes',
     'storage_function_image_config_desc' => 'Los nombres de estilo o parámetros avanzados se pueden configurar. La compresión de la imagen de prueba, el zoom, la marca de agua, etc., "Identificador de intervalo" común es los caracteres de medio ancho "!", "-", "_". Apoye los parámetros avanzados, y consulte la documentación del desarrollador del proveedor de servicios de almacenamiento',

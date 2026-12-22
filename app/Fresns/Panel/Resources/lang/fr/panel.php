@@ -33,7 +33,7 @@ return [
     'menu_extends' => 'Se développe',
     'menu_clients' => 'Clients',
     'menu_app_center' => 'Centre d\'applications',
-    'menu_marketplace' => 'Marché',
+    'menu_explore' => 'Explorer',
     // Sidebar menus
     'sidebar_home' => 'Maison',
     'sidebar_admins' => 'Administrateur',
@@ -326,7 +326,6 @@ return [
     'support_sponsor' => 'Sponsor',
     'support_join' => 'Rejoignez-nous',
     'support_community' => 'Communauté de soutien',
-    'support_marketplace' => 'Marché des applications',
     'system_info' => 'Message système',
     'system_info_server' => 'Système de serveur',
     'system_info_web' => 'Environnement de fonctionnement Web',
@@ -512,7 +511,7 @@ return [
     'wallet_withdraw_sum_limit' => 'Casquette de retrait quotidien',
     // System-Storage
     'storage_service_config' => 'Configuration de stockage',
-    'storage_service_config_desc' => 'Les fournisseurs de services de stockage peuvent installer plus de choix dans l\'App Store',
+    'storage_service_config_desc' => 'Les fournisseurs de services de stockage peuvent installer plus de choix dans le Centre d\'applications',
     'storage_function_config' => 'Configuration de la fonction',
     'storage_function_image_config' => 'Configuration de la fonction de traitement d\'image',
     'storage_function_image_config_desc' => 'Les noms de style ou les paramètres avancés peuvent être configurés. Testez la compression d\'image, le zoom, le filigrane, etc., le "identifiant d\'intervalle" commun est des caractères à moitié largeur "!" - "-", "_". Assistance aux paramètres avancés et voir la documentation du développeur du fournisseur de services de stockage',

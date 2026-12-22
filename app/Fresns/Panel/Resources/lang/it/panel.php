@@ -33,7 +33,7 @@ return [
     'menu_extends' => 'Espande',
     'menu_clients' => 'Clienti',
     'menu_app_center' => 'Centro App',
-    'menu_marketplace' => 'Mercato',
+    'menu_explore' => 'Esplorare',
     // Sidebar menus
     'sidebar_home' => 'Casa',
     'sidebar_admins' => 'Ammonire',
@@ -326,7 +326,6 @@ return [
     'support_sponsor' => 'Sponsor',
     'support_join' => 'Unisciti a noi',
     'support_community' => 'Comunità di supporto',
-    'support_marketplace' => 'Mercato delle applicazioni',
     'system_info' => 'messaggio di sistema',
     'system_info_server' => 'Sistema server',
     'system_info_web' => 'Ambiente in esecuzione web',
@@ -512,7 +511,7 @@ return [
     'wallet_withdraw_sum_limit' => 'Tappo giornaliero di ritiro',
     // System-Storage
     'storage_service_config' => 'Configurazione di archiviazione',
-    'storage_service_config_desc' => 'fornitori di servizi di storage possono installare più scelte in App Store',
+    'storage_service_config_desc' => 'I fornitori di servizi di storage possono installare più scelte nel Centro App',
     'storage_function_config' => 'Configurazione della funzione',
     'storage_function_image_config' => 'Configurazione della funzione di elaborazione delle immagini',
     'storage_function_image_config_desc' => 'nomi di stile o parametri avanzati possono essere configurati. Test di compressione delle immagini, zoom, watermarking, ecc, comune "intervallo di identificatore" è caratteri a mezza larghezza, "!" "-", "_". Sostenere parametri avanzati, e vedere la documentazione per gli sviluppatori del fornitore di servizi di stoccaggio',
