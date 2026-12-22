@@ -28,6 +28,9 @@
     <script src="/static/js/jquery.min.js?v={{ $versionMd5 }}"></script>
     <script src="/static/js/select2.min.js?v={{ $versionMd5 }}"></script>
     <script src="/static/js/ansi_up.js?v={{ $versionMd5 }}"></script>
+    <script>
+        window.appCenterUrl = @json($appCenterUrl ?? null);
+    </script>
     <script src="/static/js/fresns-panel.js?v={{ $versionMd5 }}"></script>
     <script>
         $(document).ready(function () {

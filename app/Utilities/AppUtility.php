@@ -25,7 +25,9 @@ class AppUtility
     const BASE_URL = 'https://app.fresns.org';
     const WEBSITE_URL = 'https://fresns.org';
     const COMMUNITY_URL = 'https://discuss.fresns.org';
-    const MARKETPLACE_URL = 'https://marketplace.fresns.com';
+    const APP_CENTER_URL = 'https://apps.fresns.org';
+    // Locales the App Center serves under a URL prefix (en is its default and has no prefix)
+    const APP_CENTER_LOCALES = ['es', 'fr', 'de', 'it', 'ja', 'ko', 'ru', 'pt', 'id', 'hi', 'zh-hans', 'zh-hant'];
     const WEBSITE_URL_ARR = [
         'en' => 'https://fresns.org',
         'zh-Hans' => 'https://fresns.org/zh-hans',
@@ -126,7 +128,7 @@ class AppUtility
             [
                 'date' => '03/28/2024',
                 'title' => 'The design concept of Fresns social networking service software',
-                'link' => 'https://docs.fresns.com/open-source/guide/idea.html',
+                'link' => 'https://docs.fresns.org/extensions/guide/idea.html',
                 'color' => null,
             ],
         ];
@@ -336,16 +338,16 @@ class AppUtility
         $siteNameStringify = $siteName ? base64_encode(json_encode($siteName)) : null;
 
         $siteDesc = $configs->where('item_key', 'site_desc')->first()?->item_value;
-        $siteDescStringify = $siteName ? base64_encode(json_encode($siteDesc)) : null;
+        $siteDescStringify = $siteDesc ? base64_encode(json_encode($siteDesc)) : null;
 
         $siteCopyrightName = $configs->where('item_key', 'site_copyright_name')->first()?->item_value;
-        $siteCopyrightNameStringify = $siteName ? base64_encode($siteCopyrightName) : null;
+        $siteCopyrightNameStringify = $siteCopyrightName ? base64_encode($siteCopyrightName) : null;
 
         $languageStatus = $configs->where('item_key', 'language_status')->first()?->item_value;
         $defaultLanguage = $configs->where('item_key', 'default_language')->first()?->item_value;
 
         $languageMenus = $configs->where('item_key', 'language_menus')->first()?->item_value;
-        $languageMenusStringify = $siteName ? base64_encode(json_encode($languageMenus)) : null;
+        $languageMenusStringify = $languageMenus ? base64_encode(json_encode($languageMenus)) : null;
 
         return [
             'X-Fresns-Panel-Locale' => App::getLocale(),

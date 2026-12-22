@@ -88,12 +88,7 @@ class Controller extends BaseController
         $siteUrl = $configs->where('item_key', 'site_url')->first()?->item_value ?? '/';
         $websiteUrl = AppUtility::WEBSITE_URL_ARR[$langTag] ?? AppUtility::WEBSITE_URL_ARR['en'];
         $communityUrl = AppUtility::COMMUNITY_URL;
-        $marketplaceUrl = AppUtility::MARKETPLACE_URL;
-
-        if ($langTag != 'en') {
-            $langTag = Str::lower($langTag);
-            $marketplaceUrl = AppUtility::MARKETPLACE_URL.'/'.$langTag;
-        }
+        $appCenterUrl = AppUtility::APP_CENTER_URL;
 
         if (config('app.mirror_code')) {
             $mirrorCode = Str::lower(config('app.mirror_code'));
@@ -101,13 +96,19 @@ class Controller extends BaseController
 
             $websiteUrl = str_replace('.org', $domainSuffix, AppUtility::WEBSITE_URL);
             $communityUrl = str_replace('.org', $domainSuffix, AppUtility::COMMUNITY_URL);
-            $marketplaceUrl = str_replace('.com', $domainSuffix, AppUtility::MARKETPLACE_URL);
+            $appCenterUrl = str_replace('.org', $domainSuffix, AppUtility::APP_CENTER_URL);
+        }
+
+        // App Center locale prefix, unsupported locales fall back to its default (en)
+        $appCenterLocale = Str::lower($langTag);
+        if (in_array($appCenterLocale, AppUtility::APP_CENTER_LOCALES)) {
+            $appCenterUrl .= '/'.$appCenterLocale;
         }
 
         View::share('siteUrl', $siteUrl);
         View::share('websiteUrl', $websiteUrl);
         View::share('communityUrl', $communityUrl);
-        View::share('marketplaceUrl', $marketplaceUrl);
+        View::share('appCenterUrl', $appCenterUrl);
 
         // version md5
         $versionMd5 = md5(AppHelper::VERSION);

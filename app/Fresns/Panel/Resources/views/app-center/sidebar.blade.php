@@ -11,7 +11,7 @@
                     <li class="nav-item"><a class="nav-link {{ Route::is(['panel.app-center.themes', 'panel.app-center.theme.functions']) ? 'active' : '' }}" href="{{ route('panel.app-center.themes') }}"><i class="bi bi-palette"></i> {{ __('FsLang::panel.sidebar_themes') }}</a></li>
                     <li class="nav-item"><a class="nav-link {{ Route::is('panel.app-center.apps') ? 'active' : '' }}" href="{{ route('panel.app-center.apps') }}"><i class="bi bi-app-indicator"></i> {{ __('FsLang::panel.sidebar_apps') }}</a></li>
                     <li><hr style="margin: 0.5rem 0"></li>
-                    <li class="nav-item"><a class="nav-link {{ Route::is('panel.app-center.marketplace') ? 'active' : '' }}" href="{{ route('panel.app-center.marketplace', ['url' => $marketplaceUrl.'/open-source']) }}"><i class="bi bi-shop"></i> {{ __('FsLang::panel.menu_marketplace') }}</a></li>
+                    <li class="nav-item"><a class="nav-link {{ Route::is('panel.app-center.explore') ? 'active' : '' }}" href="{{ route('panel.app-center.explore') }}"><i class="bi bi-compass"></i> {{ __('FsLang::panel.menu_explore') }}</a></li>
                     <li><hr style="margin: 0.5rem 0"></li>
                     <li class="nav-item"><a class="nav-link" href="#installModal" data-bs-toggle="modal" role="button"><i class="bi bi-tools"></i> {{ __('FsLang::panel.install_application') }}</a></li>
                     <li class="nav-item"><a class="nav-link" href="#downloadModal" data-bs-toggle="modal" role="button"><i class="bi bi-cloud-arrow-down"></i> {{ __('FsLang::panel.download_application') }}</a></li>
@@ -21,6 +21,11 @@
         <div class="fresns-copyright d-none d-lg-block">Powered by Fresns</div>
     </nav>
 </div>
+
+{{-- a reload would send the embedded App Center back to its home page --}}
+@php
+    $isExplore = Route::is('panel.app-center.explore');
+@endphp
 
 <!--install modal-->
 <div class="modal fade" id="installModal" tabindex="-1" aria-labelledby="install" aria-hidden="true">
@@ -66,7 +71,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title"><i class="bi bi-tools"></i> {{ __('FsLang::panel.install_plugin') }}</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="reloadPage()"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" @unless ($isExplore) onclick="reloadPage()" @endunless></button>
             </div>
             <div class="modal-body">
                 <pre class="form-control" id="install_artisan_output">{{ __('FsLang::tips.install_in_progress') }}</pre>
@@ -77,7 +82,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" onclick="reloadPage()">{{ __('FsLang::panel.button_close') }}</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" @unless ($isExplore) onclick="reloadPage()" @endunless>{{ __('FsLang::panel.button_close') }}</button>
             </div>
         </div>
     </div>
@@ -114,7 +119,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title"><i class="bi bi-cloud-arrow-down"></i> {{ __('FsLang::panel.download_application') }}</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="reloadPage()"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" @unless ($isExplore) onclick="reloadPage()" @endunless></button>
             </div>
             <div class="modal-body">
                 <div class="my-3 ms-3">

@@ -235,8 +235,8 @@ Route::middleware(['panelAuth'])->group(function () {
         Route::get('plugins', [AppController::class, 'plugins'])->name('plugins');
         Route::get('themes', [AppController::class, 'themes'])->name('themes');
         Route::get('apps', [AppController::class, 'apps'])->name('apps');
-        // marketplace
-        Route::get('marketplace', [AppController::class, 'iframe'])->name('marketplace');
+        // explore
+        Route::get('explore', [AppController::class, 'explore'])->name('explore');
         // install
         Route::post('install', [AppController::class, 'install'])->name('install');
         Route::post('website-engine/{actionType}', [AppController::class, 'websiteEngine'])->name('website-engine');

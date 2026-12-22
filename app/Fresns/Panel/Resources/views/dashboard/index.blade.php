@@ -104,7 +104,7 @@
                     <a class="fresns-link" href="{{ $communityUrl }}" target="_blank">{{ __('FsLang::panel.support_community') }}</a>
                 </li>
                 <li class="list-group-item">
-                    <a class="fresns-link" href="{{ $marketplaceUrl.'/open-source' }}" target="_blank">{{ __('FsLang::panel.support_marketplace') }}</a>
+                    <a class="fresns-link" href="{{ $appCenterUrl }}" target="_blank">{{ __('FsLang::panel.menu_app_center') }}</a>
                 </li>
             </ul>
         </div>

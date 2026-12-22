@@ -75,7 +75,7 @@ class AppServiceProvider extends ServiceProvider
             $httpProxy = config('app.http_proxy');
 
             return Http::withHeaders(AppUtility::getMarketHeaders())
-                ->baseUrl(AppUtility::MARKETPLACE_URL)
+                ->baseUrl(AppUtility::APP_CENTER_URL)
                 ->withHeaders([
                     'accept' => 'application/json',
                 ])

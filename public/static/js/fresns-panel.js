@@ -1784,6 +1784,14 @@ $(document).ready(function () {
         $('input[name=app_zipball]').removeClass('is-invalid')
     });
 
+    // the explore page is not reloaded after an installation, restore the form for the next one
+    $('#installStepModal').on('hidden.bs.modal', function () {
+        $('#installModal').modal('hide');
+        $('#installModal form').trigger('reset');
+        $('#installSubmit').children('.spinner-border').remove();
+        $('#install_artisan_output').text(trans('tips.install_in_progress')); //FsLang
+    });
+
     $('.install_method').click(function (e) {
         let install_method = $(this).parent().data('name')
         $('input[name=install_method]').val(install_method)
@@ -1968,6 +1976,19 @@ $(document).ready(function () {
     });
 });
 
+// whether a message comes from the App Center (window.appCenterUrl is set in the panel layout)
+function isAppCenterOrigin(origin) {
+    if (!window.appCenterUrl) {
+        return false;
+    }
+
+    try {
+        return new URL(window.appCenterUrl).origin === origin;
+    } catch (error) {
+        return false;
+    }
+}
+
 // fresns extensions callback
 window.onmessage = function (event) {
     let fresnsCallback;
@@ -1991,6 +2012,13 @@ window.onmessage = function (event) {
         return;
     }
 
+    // install and download requests are only accepted from the App Center
+    const appCenterKeys = ['fresnsInstallApp', 'fresnsDownloadApp'];
+    if (appCenterKeys.includes(fresnsCallback.action?.postMessageKey) && !isAppCenterOrigin(event.origin)) {
+        console.warn('fresnsCallback rejected, origin is not the App Center:', event.origin);
+        return;
+    }
+
     switch (fresnsCallback.action.postMessageKey) {
         case 'fresnsInstallApp':
             // (new bootstrap.Modal('#installModal')).show();
@@ -1998,7 +2026,7 @@ window.onmessage = function (event) {
             setTimeout(function () {
                 console.log("Install App ", fresnsCallback.data.fskey)
 
-                $('.showSelectTypeName').text($('#installModal .selectInputType li[data-name="inputDirectory"]').text())
+                $('.showSelectTypeName').text($('#installModal .selectInputType li[data-name="inputFskey"]').text())
                 $('input[name="install_method"]').val('inputFskey')
                 $('input[name="app_fskey"]').val(fresnsCallback.data.fskey)
 
@@ -2014,7 +2042,7 @@ window.onmessage = function (event) {
             setTimeout(function () {
                 console.log("Download App ", fresnsCallback.data.fskey)
 
-                $('input[name="app_fskey"]').val(fresnsCallback.data.fskey)
+                $('#downloadModal input[name="fskey"]').val(fresnsCallback.data.fskey)
 
                 $('#downloadSubmit').click()
             }, 1000);
