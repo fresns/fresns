@@ -39,9 +39,12 @@
                 @else
                     {{-- website-engine install --}}
                     <form method="post" action="{{ route('panel.app-center.website-engine', ['actionType' => 'install']) }}">
-                        <button class="btn btn-warning px-3 position-relative ajax-progress-submit" type="submit" id="websiteEngineInstallSubmit">
-                            <i class="bi bi-tools me-1"></i> {{ __('FsLang::panel.install_website_engine') }}
-                        </button>
+                        <div class="btn-group" role="group" aria-label="Basic example">
+                            <button class="btn btn-warning px-3 position-relative ajax-progress-submit" type="submit" id="websiteEngineInstallSubmit">
+                                <i class="bi bi-tools me-1"></i> {{ __('FsLang::panel.install_website_engine') }}
+                            </button>
+                            <a class="btn btn-outline-dark" href="https://github.com/fresns/website-engine" target="_blank" role="button"><i class="bi bi-github"></i> GitHub</a>
+                        </div>
                     </form>
                 @endif
             </div>
