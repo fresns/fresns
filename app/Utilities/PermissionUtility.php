@@ -623,7 +623,10 @@ class PermissionUtility
                 $checkPostAuth = PermissionUtility::checkUserRolePerm($userId, $allRoles);
             }
 
-            CacheHelper::put($checkPostAuth, $cacheKey, $cacheTag);
+            // setPostAuth clears the cache of a user, but not of every user with a role, so a role permission expires soon
+            $cacheTime = $allowUser ? null : 1;
+
+            CacheHelper::put($checkPostAuth, $cacheKey, $cacheTag, $cacheTime);
         }
 
         return $checkPostAuth;

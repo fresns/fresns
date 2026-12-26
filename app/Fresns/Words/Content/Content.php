@@ -937,11 +937,11 @@ class Content
                 // remove
                 if ($userId) {
                     $userAuth = PostAuth::where('post_id', $postId)->where('auth_type', PostAuth::TYPE_USER)->where('auth_id', $userId)->first();
-                    $userAuth->delete();
+                    $userAuth?->delete();
                 }
                 if ($roleId) {
-                    $roleAuth = PostAuth::where('post_id', $postId)->where('auth_type', PostAuth::TYPE_ROLE)->where('auth_id', $userId)->first();
-                    $roleAuth->delete();
+                    $roleAuth = PostAuth::where('post_id', $postId)->where('auth_type', PostAuth::TYPE_ROLE)->where('auth_id', $roleId)->first();
+                    $roleAuth?->delete();
                 }
                 break;
         }
