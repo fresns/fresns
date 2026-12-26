@@ -27,6 +27,7 @@ class CacheHelper
 {
     const NULL_CACHE_KEY_PREFIX = 'null_key_';
     const NULL_CACHE_COUNT = 2;
+    const NULL_CACHE_MINUTES = 1;
 
     // cache time
     public static function fresnsCacheTimeByFileType(?int $fileType = null, ?int $specificMinutes = null, ?int $subtractMinutes = 1): Carbon
@@ -93,16 +94,18 @@ class CacheHelper
     }
 
     // put null cache count
-    public static function putNullCacheCount(string $cacheKey, ?int $cacheMinutes = 1): void
+    public static function putNullCacheCount(string $cacheKey, ?int $cacheMinutes = null): void
     {
-        CacheHelper::forgetFresnsKey($cacheKey);
+        // only the data, forgetFresnsKey() would also reset the count
+        Cache::forget($cacheKey);
 
         $nullCacheKey = CacheHelper::getNullCacheKey($cacheKey);
         $cacheTag = 'fresnsNullCount';
 
         $currentCacheKeyNullNum = (int) CacheHelper::get($nullCacheKey, $cacheTag) ?? 0;
 
-        $now = $cacheMinutes ? now()->addMinutes($cacheMinutes) : CacheHelper::fresnsCacheTimeByFileType();
+        // newly added data does not always clear the count, so it must expire soon
+        $now = now()->addMinutes($cacheMinutes ?: CacheHelper::NULL_CACHE_MINUTES);
 
         if (Cache::supportsTags()) {
             $cacheTags = (array) $cacheTag;
@@ -112,7 +115,7 @@ class CacheHelper
             Cache::put($nullCacheKey, ++$currentCacheKeyNullNum, $now);
         }
 
-        CacheHelper::addCacheItems($cacheKey, $cacheTag);
+        CacheHelper::addCacheItems($nullCacheKey, $cacheTag);
     }
 
     // is known to be empty
