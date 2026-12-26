@@ -517,7 +517,10 @@ class CommonController extends Controller
 
         // check permission
         if ($dtoRequest->type == 'post' && $isReadLocked) {
-            $checkPostAuth = PermissionUtility::checkPostAuth($model->id, $authUserId);
+            $whitelistUsers = $permissions['readConfig']['whitelist']['users'] ?? [];
+            $whitelistRoles = $permissions['readConfig']['whitelist']['roles'] ?? [];
+
+            $checkPostAuth = PermissionUtility::checkPostAuth($model->id, $whitelistUsers, $whitelistRoles, $authUserId);
 
             if (! $checkPostAuth) {
                 throw new ResponseException(35301);
