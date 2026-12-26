@@ -8,19 +8,21 @@
 
 namespace App\Console\Commands;
 
-use App\Helpers\AppHelper;
 use App\Helpers\CacheHelper;
 use App\Utilities\AppUtility;
+use App\Utilities\CommandUtility;
 use GuzzleHttp\Client;
 use Illuminate\Console\Command;
-use Illuminate\Filesystem\Filesystem;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Finder\Finder;
 
 class UpgradeFresns extends Command
 {
+    use Traits\UpgradeTrait;
+
     protected $signature = 'fresns:upgrade';
 
     protected $description = 'automatic upgrade fresns';
@@ -31,6 +33,15 @@ class UpgradeFresns extends Command
 
     protected $extractPath;
 
+    protected $newVersion;
+
+    // replaced files, relative path => whether there is a backup (false: new file)
+    protected $replacedFiles = [];
+
+    protected $vendorHash;
+
+    protected $isMigrating = false;
+
     const STEP_FAILURE = 0;
     const STEP_START = 1;
     const STEP_DOWNLOAD = 2;
@@ -38,6 +49,14 @@ class UpgradeFresns extends Command
     const STEP_INSTALL = 4;
     const STEP_CLEAR = 5;
     const STEP_DONE = 6;
+
+    // files that belong to the site, never overwritten once they exist
+    const SITE_FILES = [
+        '.env',
+        'fresns.json',
+        'public/.htaccess',
+        'public/status.json',
+    ];
 
     public function __construct()
     {
@@ -48,57 +67,44 @@ class UpgradeFresns extends Command
     public function handle()
     {
         Cache::forget('autoUpgradeTip');
-        $this->updateStep(self::STEP_START);
-
-        // Check if an upgrade is needed
-        $checkVersion = AppUtility::checkVersion();
-        if (! $checkVersion) {
-            $checkVersionTip = 'No new version, Already the latest version of Fresns.';
-
-            $this->info($checkVersionTip);
-            $this->info('Step --: Upgrade end');
-
-            Cache::put('autoUpgradeStep', self::STEP_DONE);
-            Cache::put('autoUpgradeTip', $checkVersionTip);
-
-            return Command::SUCCESS;
-        }
 
         try {
-            $this->download();
-            if (! $this->extractFile()) {
-                $extractFileTip = 'Failed to download upgrade package.';
+            $this->updateStep(self::STEP_START);
 
-                $this->error($extractFileTip);
+            $newVersionInfo = AppUtility::newVersionInfo();
 
-                Cache::put('autoUpgradeStep', self::STEP_FAILURE);
-                Cache::put('autoUpgradeTip', $extractFileTip);
-
-                return Command::FAILURE;
+            if (empty($newVersionInfo['upgradePackage'])) {
+                throw new \RuntimeException('Failed to get the new version information, please try again later.');
             }
 
-            if (! $this->upgradeCommand()) {
-                $extractFileTip = 'Failed to execute the version command';
+            // Check if an upgrade is needed
+            if (! AppUtility::checkVersion()) {
+                $checkVersionTip = 'No new version, Already the latest version of Fresns.';
 
-                $this->error($extractFileTip);
+                $this->info($checkVersionTip);
+                $this->info('Step --: Upgrade end');
 
-                Cache::put('autoUpgradeStep', self::STEP_FAILURE);
-                Cache::put('autoUpgradeTip', $extractFileTip);
+                $this->cacheStep(self::STEP_DONE, $checkVersionTip);
 
-                return Command::FAILURE;
+                return Command::SUCCESS;
             }
 
+            if (empty($newVersionInfo['upgradeAuto'])) {
+                throw new \RuntimeException('This version does not support automatic upgrade, please upgrade manually.');
+            }
+
+            // AppHelper::VERSION is already loaded, it is still the old version after the files are replaced
+            $this->newVersion = $newVersionInfo['version'];
+
+            $this->download($newVersionInfo['upgradePackage'], $newVersionInfo['upgradePackageSha256'] ?? null);
+            $this->extractFile();
+            $this->upgradeCommand();
             $this->upgradeFinish();
-        } catch (\Exception $e) {
-            info($e->getMessage());
-
-            $this->error($e->getMessage());
-            $this->updateStep(self::STEP_FAILURE);
-
-            return Command::FAILURE;
+            $this->clear();
+        } catch (\Throwable $e) {
+            return $this->upgradeFailure($e);
         }
 
-        $this->clear();
         $this->updateStep(self::STEP_DONE);
 
         info('upgrade: done');
@@ -132,15 +138,20 @@ class UpgradeFresns extends Command
             $this->info($content);
         }
 
-        $output = Cache::get('autoUpgradeTip')."\n";
-        $output .= $content;
+        $this->cacheStep($step, $content);
+    }
 
-        Cache::put('autoUpgradeStep', $step);
-        Cache::put('autoUpgradeTip', $content);
+    // the step expires, so that a killed process does not block the next upgrade
+    protected function cacheStep(int $step, string $tip): void
+    {
+        $expiresAt = now()->addMinutes(AppUtility::UPGRADE_STEP_MINUTES);
+
+        Cache::put('autoUpgradeTip', $tip, $expiresAt);
+        Cache::put('autoUpgradeStep', $step, $expiresAt);
     }
 
     // step 2: download upgrade pack(zip)
-    public function download(): bool
+    public function download(string $downloadUrl, ?string $sha256 = null): bool
     {
         $this->updateStep(self::STEP_DOWNLOAD);
         info('upgrade: fresns download zip');
@@ -155,20 +166,22 @@ class UpgradeFresns extends Command
         ];
         $client = new Client($options);
 
-        $downloadUrl = AppUtility::newVersionInfo()['upgradePackage'];
+        $filename = basename(parse_url($downloadUrl, PHP_URL_PATH));
 
-        $filename = basename($downloadUrl);
-
+        // remove the files left by the last upgrade
         $path = Storage::path($this->path);
-        if (! file_exists($path)) {
-            File::makeDirectory($path, 0775, true);
-        }
+        File::ensureDirectoryExists($path, 0775);
+        File::cleanDirectory($path);
 
         $file = $path.'/'.$filename;
 
         $client->request('GET', $downloadUrl, [
             'sink' => $file,
         ]);
+
+        if ($sha256 && ! hash_equals(strtolower($sha256), hash_file('sha256', $file))) {
+            throw new \RuntimeException('The upgrade package is damaged or has been modified, the sha256 does not match.');
+        }
 
         $this->file = $file;
 
@@ -177,61 +190,72 @@ class UpgradeFresns extends Command
         return true;
     }
 
-    // step 3: unzip and replace the files
+    // step 3: unzip the package and check the environment, no files of the site are changed yet
     public function extractFile(): bool
     {
         $this->updateStep(self::STEP_EXTRACT);
         info('upgrade: fresns unzip file');
 
-        if (! $this->file) {
-            return false;
-        }
-
-        $extractDirName = pathinfo($this->file)['filename'] ?? date('Y-m-d');
-        $extractPath = $this->path.'/'.$extractDirName;
-        $this->extractPath = $extractPath;
+        $this->extractPath = Storage::path($this->path.'/package');
+        File::ensureDirectoryExists($this->extractPath, 0775);
 
         $zipFile = new \PhpZip\ZipFile();
+        $zipFile->openFile($this->file)->extractTo($this->extractPath);
+        $zipFile->close();
 
-        if (! file_exists(Storage::path($extractPath))) {
-            File::makeDirectory(Storage::path($extractPath), 0775, true);
+        if (! is_dir($this->extractPath.'/fresns')) {
+            throw new \RuntimeException('The upgrade package is invalid.');
         }
-        $zipFile->openFile($this->file)->extractTo(Storage::path($extractPath));
 
-        $this->copyMerge(Storage::path($extractPath.'/fresns'), base_path());
+        $this->checkRequirements($this->extractPath.'/fresns/composer.json');
 
         info('upgrade: fresns unzip done');
 
         return true;
     }
 
-    // step 4-1: execute the version command
-    public function upgradeCommand()
+    // step 4-1: replace the files and execute the version command
+    public function upgradeCommand(): bool
     {
         $this->updateStep(self::STEP_INSTALL);
 
+        // a new process is needed for migrate to load the new files, prepared before the files are replaced
+        $migrateProcess = CommandUtility::getPhpProcess([base_path('artisan'), 'migrate', '--force'])->setTimeout(null);
+
+        $this->vendorHash = $this->getVendorHash();
+
+        info('upgrade: fresns replace files');
+        $this->replaceFiles();
+
+        // the cached config and routes belong to the old version
+        foreach (['config:clear', 'route:clear', 'event:clear'] as $command) {
+            $this->callSilent($command);
+        }
+
         info('upgrade: fresns upgrade command');
+
+        // composer first, it is the most likely to fail and the database is not changed yet
+        $this->backupFile('composer.lock');
+        $this->composerUpdate();
+
+        // composer may have taken a long time, renew the expiration time
+        $this->cacheStep(self::STEP_INSTALL, (string) Cache::get('autoUpgradeTip'));
 
         // migrate command
         info('-- migrate command');
-        $exitCode = $this->call('migrate', ['--force' => true]);
-        if ($exitCode) {
-            info('-- -- migrate info: exitCode = '.$exitCode);
+        $this->isMigrating = true;
 
-            return false;
+        $migrateProcess->run(fn ($type, $line) => $this->output->write($line, false, OutputInterface::OUTPUT_RAW));
+
+        $output = trim($migrateProcess->getOutput().$migrateProcess->getErrorOutput());
+        info('-- -- migrate output: '.$output);
+
+        if (! $migrateProcess->isSuccessful()) {
+            // the reason follows the failed migration, then the stack trace
+            $reason = preg_match('/[^\n]* FAIL\b.*/s', $output, $matches) ? $this->outputLines($matches[0], 5) : $this->outputLines($output, -10);
+
+            throw new \RuntimeException("Failed to migrate the database.\n".$reason);
         }
-
-        // composer command
-        info('-- composer command');
-        $exitCode = $this->call('plugin:composer-update');
-
-        if ($exitCode) {
-            info('-- -- composer error: '.Artisan::output());
-
-            return false;
-        }
-
-        info('-- -- composer finish: '.Artisan::output());
 
         return true;
     }
@@ -241,9 +265,10 @@ class UpgradeFresns extends Command
     {
         info('upgrade: fresns edit version');
 
-        $newVersion = AppHelper::VERSION;
+        AppUtility::editVersion($this->newVersion);
 
-        AppUtility::editVersion($newVersion);
+        // the new version is installed, a later failure has nothing to restore
+        $this->replacedFiles = [];
 
         return true;
     }
@@ -255,44 +280,173 @@ class UpgradeFresns extends Command
 
         CacheHelper::clearAllCache();
 
-        if ($this->path) {
-            $file = new Filesystem;
-            $file->cleanDirectory('storage/app/'.$this->path);
-        }
+        File::cleanDirectory(Storage::path($this->path));
     }
 
-    // unzip and replace the files
-    public function copyMerge($source, $target)
+    // upgrade failure
+    protected function upgradeFailure(\Throwable $e): int
     {
-        // Path processing
-        $source = preg_replace('#/\\\\#', DIRECTORY_SEPARATOR, $source);
-        $target = preg_replace('#\/#', DIRECTORY_SEPARATOR, $target);
-        $source = rtrim($source, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
-        $target = rtrim($target, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
-        // Record how many documents were processed
-        $count = 0;
-        // If the target directory does not exist, it is created.
-        if (! is_dir($target)) {
-            mkdir($target, 0755, true);
-            $count++;
-        }
-        // Search all files in the directory
-        foreach (glob($source.'*') as $filename) {
-            if (is_dir($filename)) {
-                // If it is a directory, recursively merge the files in the subdirectory.
-                $count += $this->copyMerge($filename, $target.basename($filename));
-            } elseif (is_file($filename)) {
-                // If it is a file, determine whether the current file is the same as the target file, and copy and overwrite if it is not.
-                // The consistency judgment used here is the file md5.
-                // md5 is reliable but low performance, and should be adjusted to the actual situation.
-                if (! file_exists($target.basename($filename)) || md5(file_get_contents($filename)) != md5(file_get_contents($target.basename($filename)))) {
-                    copy($filename, $target.basename($filename));
-                    $count++;
-                }
+        logger()->error('upgrade: '.$e->getMessage(), ['exception' => $e]);
+
+        $tip = $e->getMessage();
+
+        if ($this->replacedFiles) {
+            // the old files do not match the new packages or the new data
+            if ($this->isMigrating || $this->getVendorHash() !== $this->vendorHash) {
+                $tip .= "\nThe files of the new version are kept, please solve the problem and upgrade again.";
+            } else {
+                $tip .= "\n".$this->rollback();
             }
         }
 
-        // Returns how many files were processed
-        return $count;
+        $this->error($tip);
+        $this->error('Step --: Upgrade failure');
+        $this->cacheStep(self::STEP_FAILURE, $tip);
+
+        return Command::FAILURE;
+    }
+
+    // replace the files, everything is checked before the first file is changed
+    protected function replaceFiles(): void
+    {
+        $sourcePath = $this->extractPath.'/fresns';
+
+        $directories = [];
+        $files = [];
+        foreach (Finder::create()->in($sourcePath)->ignoreDotFiles(false)->ignoreVCS(false) as $item) {
+            $relativePath = str_replace('\\', '/', $item->getRelativePathname());
+            $target = base_path($relativePath);
+
+            if ($item->isDir()) {
+                $directories[] = $target;
+
+                continue;
+            }
+
+            if (in_array($relativePath, self::SITE_FILES) && file_exists($target)) {
+                continue;
+            }
+
+            // md5 is used to skip the same files
+            if (is_file($target) && md5_file($item->getPathname()) === md5_file($target)) {
+                continue;
+            }
+
+            $files[] = $relativePath;
+        }
+
+        $removedFiles = $this->getRemovedFiles();
+
+        $unwritable = array_merge(
+            array_filter($files, fn ($file) => ! $this->isReplaceable(base_path($file))),
+            array_filter($removedFiles, fn ($file) => ! is_writable(dirname(base_path($file)))),
+        );
+        if ($unwritable) {
+            throw new \RuntimeException('No permission to write '.count($unwritable).' files: '.implode(', ', array_slice($unwritable, 0, 5)));
+        }
+
+        foreach ($directories as $directory) {
+            File::ensureDirectoryExists($directory);
+        }
+
+        foreach ($files as $file) {
+            $this->backupFile($file);
+            $this->copyFile($sourcePath.'/'.$file, base_path($file));
+        }
+
+        foreach ($removedFiles as $file) {
+            $this->backupFile($file);
+            unlink(base_path($file));
+        }
+    }
+
+    // files deleted in the new version, listed in the removed.json file of the package (optional)
+    protected function getRemovedFiles(): array
+    {
+        $removedJson = $this->extractPath.'/removed.json';
+        if (! is_file($removedJson)) {
+            return [];
+        }
+
+        $removedFiles = json_decode(file_get_contents($removedJson), true) ?? [];
+
+        return array_values(array_filter($removedFiles, function ($file) {
+            // the file is still in the new version, or it is not a file of the main program
+            if (in_array($file, self::SITE_FILES) || in_array('..', explode('/', $file)) || is_file($this->extractPath.'/fresns/'.$file)) {
+                return false;
+            }
+
+            return is_file(base_path($file));
+        }));
+    }
+
+    // whether the file can be created or overwritten
+    protected function isReplaceable(string $path): bool
+    {
+        if (file_exists($path)) {
+            return is_writable($path);
+        }
+
+        do {
+            $path = dirname($path);
+        } while (! file_exists($path));
+
+        return is_dir($path) && is_writable($path);
+    }
+
+    protected function backupFile(string $file): void
+    {
+        $source = base_path($file);
+        $hasBackup = is_file($source);
+
+        if ($hasBackup) {
+            $this->copyFile($source, $this->getBackupPath($file));
+        }
+
+        $this->replacedFiles[$file] = $hasBackup;
+    }
+
+    protected function getBackupPath(string $file): string
+    {
+        return Storage::path($this->path.'/backup/'.$file);
+    }
+
+    protected function copyFile(string $source, string $target): void
+    {
+        File::ensureDirectoryExists(dirname($target));
+
+        if (! copy($source, $target)) {
+            throw new \RuntimeException('Failed to copy file: '.$target);
+        }
+    }
+
+    // restore the replaced files
+    protected function rollback(): string
+    {
+        info('upgrade: fresns restore files');
+
+        try {
+            foreach ($this->replacedFiles as $file => $hasBackup) {
+                if ($hasBackup) {
+                    $this->copyFile($this->getBackupPath($file), base_path($file));
+                } else {
+                    File::delete(base_path($file));
+                }
+            }
+        } catch (\Throwable $e) {
+            logger()->error('upgrade: restore files >> '.$e->getMessage(), ['exception' => $e]);
+
+            return 'Failed to restore the files, please restore them manually from: '.$this->getBackupPath('');
+        }
+
+        return 'The files have been restored to the old version.';
+    }
+
+    // changed when composer has installed or updated any package
+    protected function getVendorHash(): ?string
+    {
+        $installedJson = base_path('vendor/composer/installed.json');
+
+        return is_file($installedJson) ? md5_file($installedJson) : null;
     }
 }

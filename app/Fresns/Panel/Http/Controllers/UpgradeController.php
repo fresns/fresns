@@ -51,13 +51,8 @@ class UpgradeController extends Controller
             7 => __('FsLang::tips.manual_upgrade_step_7'),
         ];
 
-        $autoUpgradeStepInt = Cache::get('autoUpgradeStep');
-        $manualUpgradeStepInt = Cache::get('manualUpgradeStep');
-
-        if ($autoUpgradeStepInt == 6 || $manualUpgradeStepInt == 7) {
-            $autoUpgradeStepInt = null;
-            $manualUpgradeStepInt = null;
-        }
+        $autoUpgradeStepInt = AppUtility::upgradingStep('auto');
+        $manualUpgradeStepInt = AppUtility::upgradingStep('manual');
 
         return view('FsView::dashboard.upgrade', compact(
             'currentVersion',
@@ -84,9 +79,6 @@ class UpgradeController extends Controller
             'fresns_new_version',
         ], 'fresnsSystems');
 
-        Cache::forget('autoUpgradeStep');
-        Cache::forget('manualUpgradeStep');
-
         $fresnsResp = \FresnsCmdWord::plugin('Fresns')->checkAppsVersions();
 
         if ($fresnsResp->isSuccessResponse()) {
@@ -99,36 +91,50 @@ class UpgradeController extends Controller
     // auto upgrade fresns
     public function autoUpgrade()
     {
-        if (! CommandUtility::getPhpProcess(['-v'])->run()->isSuccessful()) {
-            abort(403, 'php command not found');
-        }
-
-        // If the upgrade is already in progress, the upgrade button is not displayed
-        if (Cache::get('autoUpgradeStep')) {
-            return $this->successResponse('upgrade');
-        }
-
-        Cache::put('autoUpgradeStep', 1);
-
-        passthru(escapeshellarg(CommandUtility::findBinary('php')).' '.escapeshellarg(base_path('artisan')).' fresns:upgrade > /dev/null &');
-
-        return $this->successResponse('upgrade');
+        return $this->startUpgrade('auto', 'fresns:upgrade');
     }
 
     // manual upgrade fresns
     public function manualUpgrade()
     {
+        return $this->startUpgrade('manual', 'fresns:manual-upgrade');
+    }
+
+    // run the upgrade command in the background
+    protected function startUpgrade(string $type, string $command)
+    {
+        // passthru may be in disable_functions
+        if (! function_exists('passthru')) {
+            abort(403, 'passthru function is disabled');
+        }
+
         if (! CommandUtility::getPhpProcess(['-v'])->run()->isSuccessful()) {
             abort(403, 'php command not found');
         }
 
-        // If the upgrade is already in progress, the upgrade button is not displayed
-        if (Cache::get('manualUpgradeStep')) {
-            return $this->successResponse('upgrade');
+        // two requests at the same time start only one upgrade
+        $lock = Cache::lock('fresnsUpgradeStart', 10);
+        if (! $lock->get()) {
+            abort(403, __('FsLang::tips.upgrade_in_progress'));
         }
-        Cache::put('manualUpgradeStep', 1);
 
-        passthru(escapeshellarg(CommandUtility::findBinary('php')).' '.escapeshellarg(base_path('artisan')).' fresns:manual-upgrade > /dev/null &');
+        try {
+            // If the upgrade is already in progress, the upgrade button is not displayed
+            if (AppUtility::upgradingStep($type)) {
+                return $this->successResponse('upgrade');
+            }
+
+            // auto upgrade and manual upgrade cannot be run at the same time
+            if (AppUtility::upgradingStep($type == 'auto' ? 'manual' : 'auto')) {
+                abort(403, __('FsLang::tips.upgrade_in_progress'));
+            }
+
+            Cache::put("{$type}UpgradeStep", 1, now()->addMinutes(AppUtility::UPGRADE_STEP_MINUTES));
+
+            passthru(escapeshellarg(CommandUtility::findBinary('php')).' '.escapeshellarg(base_path('artisan'))." {$command} > /dev/null &");
+        } finally {
+            $lock->release();
+        }
 
         return $this->successResponse('upgrade');
     }
@@ -136,10 +142,14 @@ class UpgradeController extends Controller
     // get upgrade step info
     public function upgradeInfo()
     {
+        $autoUpgradeStep = Cache::get('autoUpgradeStep');
+        $manualUpgradeStep = Cache::get('manualUpgradeStep');
+
+        // redis returns a string, null: the step is not available when the cache is being cleared
         $upgradeInfo = [
-            'autoUpgradeStep' => Cache::get('autoUpgradeStep'),
+            'autoUpgradeStep' => is_null($autoUpgradeStep) ? null : (int) $autoUpgradeStep,
             'autoUpgradeTip' => Cache::get('autoUpgradeTip') ?? '',
-            'manualUpgradeStep' => Cache::get('manualUpgradeStep'),
+            'manualUpgradeStep' => is_null($manualUpgradeStep) ? null : (int) $manualUpgradeStep,
             'manualUpgradeTip' => Cache::get('manualUpgradeTip') ?? '',
         ];
 

@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Cache;
 
 class ManualUpgradeFresns extends Command
 {
+    use Traits\UpgradeTrait;
+
     protected $signature = 'fresns:manual-upgrade';
 
     protected $description = 'manual upgrade fresns';
@@ -39,52 +41,39 @@ class ManualUpgradeFresns extends Command
     public function handle()
     {
         Cache::forget('manualUpgradeTip');
-        $this->updateStep(self::STEP_START);
-
-        // Check if an upgrade is needed
-        $checkVersion = AppUtility::checkVersion();
-        if (! $checkVersion) {
-            $checkVersionTip = 'No new version, Already the latest version of Fresns.';
-
-            $this->info($checkVersionTip);
-            $this->info('Step --: Upgrade end');
-
-            Cache::put('manualUpgradeStep', self::STEP_DONE);
-            Cache::put('manualUpgradeTip', $checkVersionTip);
-
-            return Command::SUCCESS;
-        }
 
         try {
-            if (! $this->updateData()) {
-                $extractFileTip = 'Failed to execute the version command';
+            $this->updateStep(self::STEP_START);
 
-                $this->error($extractFileTip);
+            // Check if an upgrade is needed
+            if (! AppUtility::checkVersion()) {
+                $checkVersionTip = 'No new version, Already the latest version of Fresns.';
 
-                Cache::put('manualUpgradeStep', self::STEP_FAILURE);
-                Cache::put('manualUpgradeTip', $extractFileTip);
+                $this->info($checkVersionTip);
+                $this->info('Step --: Upgrade end');
 
-                return Command::FAILURE;
+                $this->cacheStep(self::STEP_DONE, $checkVersionTip);
+
+                return Command::SUCCESS;
             }
 
-            if (! $this->pluginComposerInstall()) {
-                $this->updateStep(self::STEP_FAILURE);
+            $this->checkRequirements(base_path('composer.json'));
 
-                return Command::FAILURE;
-            }
-
+            $this->updateData();
+            $this->pluginComposerInstall();
             $this->pluginPublishAndActivate();
             $this->upgradeFinish();
-        } catch (\Exception $e) {
-            info($e->getMessage());
+            $this->clear();
+        } catch (\Throwable $e) {
+            logger()->error('manual upgrade: '.$e->getMessage(), ['exception' => $e]);
 
             $this->error($e->getMessage());
-            $this->updateStep(self::STEP_FAILURE);
+            $this->error('Step --: Upgrade failure');
+            $this->cacheStep(self::STEP_FAILURE, $e->getMessage());
 
             return Command::FAILURE;
         }
 
-        $this->clear();
         $this->updateStep(self::STEP_DONE);
 
         return Command::SUCCESS;
@@ -117,11 +106,16 @@ class ManualUpgradeFresns extends Command
             $this->info($content);
         }
 
-        $output = Cache::get('manualUpgradeTip')."\n";
-        $output .= $content;
+        $this->cacheStep($step, $content);
+    }
 
-        Cache::put('manualUpgradeStep', $step);
-        Cache::put('manualUpgradeTip', $output);
+    // the step expires, so that a killed process does not block the next upgrade
+    protected function cacheStep(int $step, string $tip): void
+    {
+        $expiresAt = now()->addMinutes(AppUtility::UPGRADE_STEP_MINUTES);
+
+        Cache::put('manualUpgradeTip', $tip, $expiresAt);
+        Cache::put('manualUpgradeStep', $step, $expiresAt);
     }
 
     // step 2: Update fresns data
@@ -133,9 +127,7 @@ class ManualUpgradeFresns extends Command
 
         $exitCode = $this->call('migrate', ['--force' => true]);
         if ($exitCode) {
-            info('-- -- migrate info: exitCode = '.$exitCode);
-
-            return false;
+            throw new \RuntimeException('Failed to migrate the database, exitCode = '.$exitCode);
         }
 
         return true;
@@ -146,21 +138,7 @@ class ManualUpgradeFresns extends Command
     {
         $this->updateStep(self::STEP_COMPOSER_UPDATE_PLUGINS);
 
-        try {
-            $exitCode = $this->call('plugin:composer-update');
-
-            if ($exitCode) {
-                info('-- -- composer info: plugin composer-update exitCode = '.$exitCode);
-
-                return false;
-            }
-        } catch (\Exception $e) {
-            info('-- -- composer info: plugin composer exception >> '.$e->getMessage());
-
-            $this->error($e->getMessage());
-
-            return false;
-        }
+        $this->composerUpdate();
 
         return true;
     }
@@ -179,7 +157,7 @@ class ManualUpgradeFresns extends Command
                 if ($plugin->is_enabled) {
                     $this->call('plugin:activate', ['fskey' => $plugin->fskey]);
                 }
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 info('-- publish and activate: exception >> '.$e->getMessage());
 
                 $this->error($e->getMessage());

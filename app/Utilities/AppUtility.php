@@ -18,6 +18,7 @@ use App\Models\Config;
 use App\Models\UserRole;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 class AppUtility
@@ -32,6 +33,8 @@ class AppUtility
         'en' => 'https://fresns.org',
         'zh-Hans' => 'https://fresns.org/zh-hans',
     ];
+    // Expiration time of the upgrade step cache, longer than the composer update timeout (15 minutes)
+    const UPGRADE_STEP_MINUTES = 30;
 
     public static function currentVersion(): ?string
     {
@@ -52,6 +55,20 @@ class AppUtility
         return $fresnsJson['version'] ?? '';
     }
 
+    // get the json of app.fresns.org, empty when the host is unreachable
+    protected static function getFresnsJson(string $path): array
+    {
+        try {
+            $response = Http::fresns()->connectTimeout(5)->timeout(15)->get($path);
+
+            return $response->ok() ? ($response->json() ?? []) : [];
+        } catch (\Throwable $e) {
+            info("fresns http: {$path} >> ".$e->getMessage());
+
+            return [];
+        }
+    }
+
     public static function newVersionInfo(): array
     {
         $cacheKey = 'fresns_new_version';
@@ -60,12 +77,7 @@ class AppUtility
         $newVersionInfo = CacheHelper::get($cacheKey, $cacheTag);
 
         if (empty($newVersionInfo)) {
-            $response = Http::fresns()->get('/v3/version-5.json');
-
-            $newVersionInfo = [];
-            if ($response->ok()) {
-                $newVersionInfo = $response->json();
-            }
+            $newVersionInfo = AppUtility::getFresnsJson('/v3/version-5.json');
 
             CacheHelper::put($newVersionInfo, $cacheKey, $cacheTag, now()->addHours(6), 10);
         }
@@ -96,12 +108,7 @@ class AppUtility
         $news = CacheHelper::get($cacheKey, $cacheTag);
 
         if (empty($news)) {
-            $response = Http::fresns()->get('/v3/news.json');
-
-            $news = [];
-            if ($response->ok()) {
-                $news = $response->json();
-            }
+            $news = AppUtility::getFresnsJson('/v3/news.json');
 
             CacheHelper::put($news, $cacheKey, $cacheTag, now()->addHours(3), 5);
         }
@@ -246,6 +253,19 @@ class AppUtility
         }
 
         return false; // No new version
+    }
+
+    // the step of the upgrade in progress, null when it is not started or has ended
+    public static function upgradingStep(string $type): ?int
+    {
+        [$cacheKey, $doneStep] = match ($type) {
+            'auto' => ['autoUpgradeStep', 6],
+            'manual' => ['manualUpgradeStep', 7],
+        };
+
+        $step = (int) Cache::get($cacheKey);
+
+        return ($step > 0 && $step < $doneStep) ? $step : null;
     }
 
     public static function editVersion(string $version): bool

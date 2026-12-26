@@ -264,8 +264,26 @@ $(document).ready(function () {
             method: 'get',
             url: action,
             success: function (response) {
-                let autoUpgradeStep = response.autoUpgradeStep || 6,
+                let autoUpgradeStep = response.autoUpgradeStep,
                     autoUpgradeTip = response.autoUpgradeTip;
+
+                // the step is not available when the cache is being cleared, check again next time
+                if (autoUpgradeStep === null || autoUpgradeStep === undefined) {
+                    return;
+                }
+
+                if (autoUpgradeStep == 0) {
+                    // mark the step where the upgrade failed
+                    $('#autoUpgradeStepModal').find('.spinner-border').replaceWith('<i class="bi bi-x-lg text-danger me-2"></i>');
+
+                    $('#autoUpgradeButton').addClass('btn-danger').removeClass('btn-info').text(trans('tips.upgradeFailure')); //FsLang
+                    $('#autoUpgradeButton').data('upgrading', true);
+                    $('#autoUpgradeTip').removeClass('d-none').text(autoUpgradeTip);
+
+                    $('#upgradeStepModal').data('upgradeFailure', 1);
+                    clearInterval(upgradeTimer);
+                    return;
+                }
 
                 let step = $('#autoUpgradeStepModal').find('#auto-upgrade-' + autoUpgradeStep);
                 step.find('i').remove();
@@ -276,20 +294,7 @@ $(document).ready(function () {
                     $(completeStep).prepend('<i class="bi bi-check-lg text-success me-2"></i>');
                 });
 
-                if (autoUpgradeStep == 0) {
-                    step.find('i').remove();
-                    step.prepend('<i class="bi bi-x-lg text-danger me-2"></i>');
-
-                    $('#autoUpgradeButton').addClass('btn-danger').removeClass('btn-info').text(trans('tips.installFailure')); //FsLang
-                    $('#autoUpgradeButton').data('upgrading', true);
-                    $('#autoUpgradeTip').removeClass('d-none').text(autoUpgradeTip);
-
-                    $('#upgradeStepModal').data('installFailure', 1);
-                    clearInterval(upgradeTimer);
-                    return;
-                }
-
-                if (!autoUpgradeStep || autoUpgradeStep == 6) {
+                if (autoUpgradeStep == 6) {
                     step.find('i').remove();
                     step.prepend('<i class="bi bi-check-lg text-success me-2"></i>');
 
@@ -312,8 +317,26 @@ $(document).ready(function () {
             method: 'get',
             url: action,
             success: function (response) {
-                let manualUpgradeStep = response.manualUpgradeStep || 7,
+                let manualUpgradeStep = response.manualUpgradeStep,
                     manualUpgradeTip = response.manualUpgradeTip;
+
+                // the step is not available when the cache is being cleared, check again next time
+                if (manualUpgradeStep === null || manualUpgradeStep === undefined) {
+                    return;
+                }
+
+                if (manualUpgradeStep == 0) {
+                    // mark the step where the upgrade failed
+                    $('#manualUpgradeStepModal').find('.spinner-border').replaceWith('<i class="bi bi-x-lg text-danger me-2"></i>');
+
+                    $('#manualUpgradeButton').addClass('btn-danger').removeClass('btn-info').text(trans('tips.upgradeFailure')); //FsLang
+                    $('#manualUpgradeButton').data('upgrading', true);
+                    $('#manualUpgradeTip').removeClass('d-none').text(manualUpgradeTip);
+
+                    $('#upgradeStepModal').data('upgradeFailure', 1);
+                    clearInterval(upgradeTimer);
+                    return;
+                }
 
                 let step = $('#manualUpgradeStepModal').find('#manual-upgrade-' + manualUpgradeStep);
                 step.find('i').remove();
@@ -324,20 +347,7 @@ $(document).ready(function () {
                     $(completeStep).prepend('<i class="bi bi-check-lg text-success me-2"></i>');
                 });
 
-                if (manualUpgradeStep == 0) {
-                    step.find('i').remove();
-                    step.prepend('<i class="bi bi-x-lg text-danger me-2"></i>');
-
-                    $('#manualUpgradeButton').addClass('btn-danger').removeClass('btn-info').text(trans('tips.installFailure')); //FsLang
-                    $('#manualUpgradeButton').data('upgrading', true);
-                    $('#manualUpgradeTip').removeClass('d-none').text(manualUpgradeTip);
-
-                    $('#upgradeStepModal').data('installFailure', 1);
-                    clearInterval(upgradeTimer);
-                    return;
-                }
-
-                if (!manualUpgradeStep || manualUpgradeStep == 7) {
+                if (manualUpgradeStep == 7) {
                     step.find('i').remove();
                     step.prepend('<i class="bi bi-check-lg text-success me-2"></i>');
 

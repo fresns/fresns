@@ -240,7 +240,7 @@
                     @endforeach
 
                     {{-- autoUpgradeTip --}}
-                    <div class="alert alert-danger d-none" role="alert" id="autoUpgradeTip"></div>
+                    <div class="alert alert-danger text-break d-none" style="white-space: pre-line" role="alert" id="autoUpgradeTip"></div>
                 </div>
             </div>
         </div>
@@ -305,7 +305,7 @@
                     @endforeach
 
                     {{-- manualUpgradeTip --}}
-                    <div class="alert alert-danger d-none" role="alert" id="manualUpgradeTip"></div>
+                    <div class="alert alert-danger text-break d-none" style="white-space: pre-line" role="alert" id="manualUpgradeTip"></div>
                 </div>
             </div>
         </div>
