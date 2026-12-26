@@ -12,6 +12,7 @@ use App\Fresns\Words\Feature\DTO\AddCrontabItemDTO;
 use App\Fresns\Words\Feature\DTO\RemoveCrontabItemDTO;
 use App\Helpers\CacheHelper;
 use App\Helpers\ConfigHelper;
+use App\Helpers\PrimaryHelper;
 use App\Models\Account;
 use App\Models\App;
 use App\Models\Config;
@@ -119,8 +120,16 @@ class Crontab
                 $role->delete();
             }
 
-            // clear role cache
-            CacheHelper::forgetFresnsMultilingual("fresns_user_{$role->user_id}_main_role", 'fresnsUsers');
+            // a role without a restore role stays in the table, no need to clear its cache forever
+            if (! $role->restore_role_id && now()->subDay()->gt($role->expired_at)) {
+                continue;
+            }
+
+            // clear user cache, the group filters and publish configs also depend on the role
+            $user = PrimaryHelper::fresnsModelById('user', $role->user_id);
+            if ($user) {
+                CacheHelper::forgetFresnsUser($user->id, $user->uid);
+            }
         }
 
         return $this->success();

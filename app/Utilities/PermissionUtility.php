@@ -28,6 +28,12 @@ use Illuminate\Support\Arr;
 
 class PermissionUtility
 {
+    // Check whether a user role has expired
+    private static function isRoleExpired(mixed $expiryDateTime = null): bool
+    {
+        return $expiryDateTime && Carbon::parse($expiryDateTime)->isPast();
+    }
+
     // Get user main role
     public static function getUserMainRole(int $userId, ?string $langTag = null): array
     {
@@ -38,7 +44,8 @@ class PermissionUtility
 
         $mainRoleConfig = CacheHelper::get($cacheKey, $cacheTag);
 
-        if (empty($mainRoleConfig)) {
+        // the cache may outlive the role
+        if (empty($mainRoleConfig) || self::isRoleExpired($mainRoleConfig['expiryDateTime'])) {
             $defaultRoleId = ConfigHelper::fresnsConfigByItemKey('default_role');
 
             $userRole = UserRole::where('user_id', $userId)->where('is_main', true)->first();
@@ -48,7 +55,7 @@ class PermissionUtility
 
             $expiryDateTime = $userRole?->expired_at;
 
-            if ($expiryDateTime && Carbon::parse($userRole?->expired_at)->isPast()) {
+            if (self::isRoleExpired($expiryDateTime)) {
                 $roleId = $defaultRoleId;
                 $expiryDateTime = null;
             }
@@ -86,12 +93,7 @@ class PermissionUtility
         $userRoles = CacheHelper::get($cacheKey, $cacheTag);
 
         if (empty($userRoles)) {
-            // $roleArr1 = UserRole::where('user_id', $userId)->where('is_main', 0)->where('expired_at', '<', now());
-            // $roleArr2 = UserRole::where('user_id', $userId)->where('is_main', 0)->whereNull('expired_at');
-            $roleArr1 = UserRole::where('user_id', $userId)->where('expired_at', '<', now());
-            $roleArr2 = UserRole::where('user_id', $userId)->whereNull('expired_at');
-
-            $roleArr = $roleArr1->union($roleArr2)->get();
+            $roleArr = UserRole::where('user_id', $userId)->get();
 
             $userRoles = [];
             foreach ($roleArr as $role) {
@@ -104,7 +106,10 @@ class PermissionUtility
             CacheHelper::put($userRoles, $cacheKey, $cacheTag);
         }
 
-        return $userRoles;
+        // the cache may outlive a role, so expired roles are removed after reading it
+        $validRoles = array_filter($userRoles, fn ($role) => ! self::isRoleExpired($role['expiryDateTime']));
+
+        return array_values($validRoles);
     }
 
     // Get group list filter ids
