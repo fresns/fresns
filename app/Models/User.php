@@ -106,6 +106,11 @@ class User extends Model
 
     public function getMainRoleAttribute()
     {
-        return $this->roles()->wherePivot('is_main', true)->wherePivotNull('expired_at')->orWherePivot('expired_at', '>=', now())->first();
+        return $this->roles()
+            ->wherePivot('is_main', true)
+            ->where(function ($query) {
+                $query->whereNull('user_roles.expired_at')->orWhere('user_roles.expired_at', '>=', now());
+            })
+            ->first();
     }
 }

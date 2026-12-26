@@ -980,10 +980,9 @@ class UserController extends Controller
                 CacheHelper::put($roleIdArr, $roleCacheKey, 'fresnsConfigs');
             }
 
-            $userQuery->when($roleIdArr, function ($query, $value) {
-                $query->whereHas('mainUserRole', function ($subQuery) use ($value) {
-                    $subQuery->whereIn('role_id', $value);
-                });
+            // an unknown role matches nobody
+            $userQuery->whereHas('mainUserRole', function ($query) use ($roleIdArr) {
+                $query->whereIn('role_id', $roleIdArr);
             });
         }
 

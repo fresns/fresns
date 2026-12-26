@@ -17,16 +17,17 @@ class UserStat extends Model
 
     public function roles()
     {
-        return $this->belongsToMany(Role::class, 'user_roles', 'user_id')->wherePivotNull('deleted_at');
+        return $this->belongsToMany(Role::class, 'user_roles', 'user_id', 'role_id', 'user_id')->wherePivotNull('deleted_at');
     }
 
     public function mainRole()
     {
-        return $this->belongsToMany(Role::class, 'user_roles', 'user_id')
+        return $this->belongsToMany(Role::class, 'user_roles', 'user_id', 'role_id', 'user_id')
             ->wherePivot('is_main', true)
             ->wherePivotNull('deleted_at')
-            ->wherePivotNull('expired_at')
-            ->orWherePivot('expired_at', '>=', now());
+            ->where(function ($query) {
+                $query->whereNull('user_roles.expired_at')->orWhere('user_roles.expired_at', '>=', now());
+            });
     }
 
     public function mainUserRole()
@@ -34,7 +35,8 @@ class UserStat extends Model
         return $this->belongsTo(UserRole::class, 'user_id', 'user_id')
             ->where('is_main', true)
             ->whereNull('deleted_at')
-            ->whereNull('expired_at')
-            ->orWhere('expired_at', '>=', now());
+            ->where(function ($query) {
+                $query->whereNull('expired_at')->orWhere('expired_at', '>=', now());
+            });
     }
 }
