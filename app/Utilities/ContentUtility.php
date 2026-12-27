@@ -319,7 +319,7 @@ class ContentUtility
                     return sprintf(
                         '<a href="%s" class="fresns_link" target="_blank" rel="ugc">%s</a>',
                         $url,
-                        $title,
+                        e($title),
                     );
                     break;
             }
@@ -383,7 +383,7 @@ class ContentUtility
                 $config['site_url'],
                 $config['website_user_detail_path'],
                 $urlName,
-                $user->nickname,
+                e($user->nickname),
             );
         }
 
@@ -439,10 +439,10 @@ class ContentUtility
                 }
 
                 $linkList[] = match ($file->type) {
-                    File::TYPE_IMAGE => sprintf('<img class="fresns_file_image" loading="lazy" src="%s" alt="%s">', $fileInfo['imageBigUrl'], $fileInfo['name']),
-                    File::TYPE_VIDEO => sprintf('<video class="fresns_file_video" controls preload="metadata" controlslist="nodownload" poster="%s"><source src="%s" type="%s"></video>', $fileInfo['videoPosterUrl'], $fileInfo['videoUrl'], $fileInfo['mime']),
-                    File::TYPE_AUDIO => sprintf('<audio class="fresns_file_audio" controls preload="metadata" controlsList="nodownload" src="%s"></audio>', $fileInfo['audioUrl']),
-                    File::TYPE_DOCUMENT => sprintf('<button class="fresns_file_document" type="button" data-fid="%s" data-file="%s">%s</button>', $fileInfo['fid'], json_encode($fileInfo, true), $fileInfo['name']),
+                    File::TYPE_IMAGE => sprintf('<img class="fresns_file_image" loading="lazy" src="%s" alt="%s">', e($fileInfo['imageBigUrl']), e($fileInfo['name'])),
+                    File::TYPE_VIDEO => sprintf('<video class="fresns_file_video" controls preload="metadata" controlslist="nodownload" poster="%s"><source src="%s" type="%s"></video>', e($fileInfo['videoPosterUrl']), e($fileInfo['videoUrl']), e($fileInfo['mime'])),
+                    File::TYPE_AUDIO => sprintf('<audio class="fresns_file_audio" controls preload="metadata" controlsList="nodownload" src="%s"></audio>', e($fileInfo['audioUrl'])),
+                    File::TYPE_DOCUMENT => sprintf('<button class="fresns_file_document" type="button" data-fid="%s" data-file="%s">%s</button>', $fileInfo['fid'], e(json_encode($fileInfo)), e($fileInfo['name'])),
                 };
             }
         }
@@ -458,19 +458,8 @@ class ContentUtility
         // Replace mention
         // Replace sticker
         if ($isMarkdown) {
-            $content = Str::swap([
-                '<script>' => '&lt;script&gt;',
-                '</script>' => '&lt;&#47;script&gt;',
-                '<iframe>' => '&lt;iframe&gt;',
-                '</iframe>' => '&lt;&#47;iframe&gt;',
-                '<frame>' => '&lt;frame&gt;',
-                '</frame>' => '&lt;&#47;frame&gt;',
-                '"javascript' => '&#34;javascript',
-                'javascript"' => 'javascript&#34;',
-                "'javascript" => '&#39;javascript',
-                "javascript'" => 'javascript&#39;',
-                'alert(' => 'alert &#40;',
-            ], $content);
+            // escape the html tags entered by the user, except for links such as <https://fresns.org>
+            $content = preg_replace('/<(?!https?:\/\/)(?=[a-z\/!?])/i', '&lt;', $content);
         } else {
             $content = htmlentities($content);
 

@@ -832,18 +832,7 @@ class DetailUtility
         // contentFormat
         $contentFormat = $options['contentFormat'] ?? null;
         if ($contentFormat == 'html' && $postDetail['content']) {
-            $postDetail['content'] = $post->is_markdown ? Str::markdown($postDetail['content']) : nl2br(e($postDetail['content']));
-
-            $searchArr = [
-                '&lt;audio class=&quot;fresns_file_audio&quot; controls preload=&quot;metadata&quot; controlsList=&quot;nodownload&quot; src=&quot;',
-                '&quot;&gt;</audio>',
-            ];
-            $replaceArr = [
-                '<audio class="fresns_file_audio" controls preload="metadata" controlsList="nodownload" src="',
-                '"></audio>',
-            ];
-
-            $postDetail['content'] = str_replace($searchArr, $replaceArr, $postDetail['content']);
+            $postDetail['content'] = $post->is_markdown ? str_replace('&amp;lt;', '&lt;', Str::markdown($postDetail['content'], ['allow_unsafe_links' => false])) : nl2br($postDetail['content']);
         }
 
         $postDetail = self::handlePostAndCommentDate($postDetail, $timezone, $langTag);
@@ -1213,18 +1202,7 @@ class DetailUtility
         // contentFormat
         $contentFormat = $options['contentFormat'] ?? null;
         if ($contentFormat == 'html' && $commentDetail['content']) {
-            $commentDetail['content'] = $comment->is_markdown ? Str::markdown($commentDetail['content']) : nl2br(e($commentDetail['content']));
-
-            $searchArr = [
-                '&lt;audio class=&quot;fresns_file_audio&quot; controls preload=&quot;metadata&quot; controlsList=&quot;nodownload&quot; src=&quot;',
-                '&quot;&gt;</audio>',
-            ];
-            $replaceArr = [
-                '<audio class="fresns_file_audio" controls preload="metadata" controlsList="nodownload" src="',
-                '"></audio>',
-            ];
-
-            $commentDetail['content'] = str_replace($searchArr, $replaceArr, $commentDetail['content']);
+            $commentDetail['content'] = $comment->is_markdown ? str_replace('&amp;lt;', '&lt;', Str::markdown($commentDetail['content'], ['allow_unsafe_links' => false])) : nl2br($commentDetail['content']);
         }
 
         $commentDetail = self::handlePostAndCommentDate($commentDetail, $timezone, $langTag);
@@ -1416,18 +1394,7 @@ class DetailUtility
         // contentFormat
         $contentFormat = $options['contentFormat'] ?? null;
         if ($contentFormat == 'html' && $historyDetail['content']) {
-            $historyDetail['content'] = $postLog->is_markdown ? Str::markdown($historyDetail['content']) : nl2br(e($historyDetail['content']));
-
-            $searchArr = [
-                '&lt;audio class=&quot;fresns_file_audio&quot; controls preload=&quot;metadata&quot; controlsList=&quot;nodownload&quot; src=&quot;',
-                '&quot;&gt;</audio>',
-            ];
-            $replaceArr = [
-                '<audio class="fresns_file_audio" controls preload="metadata" controlsList="nodownload" src="',
-                '"></audio>',
-            ];
-
-            $historyDetail['content'] = str_replace($searchArr, $replaceArr, $historyDetail['content']);
+            $historyDetail['content'] = $postLog->is_markdown ? str_replace('&amp;lt;', '&lt;', Str::markdown($historyDetail['content'], ['allow_unsafe_links' => false])) : nl2br($historyDetail['content']);
         }
 
         unset($historyDetail['readConfigContent']);
@@ -1608,18 +1575,7 @@ class DetailUtility
         // contentFormat
         $contentFormat = $options['contentFormat'] ?? null;
         if ($contentFormat == 'html' && $historyDetail['content']) {
-            $historyDetail['content'] = $commentLog->is_markdown ? Str::markdown($historyDetail['content']) : nl2br(e($historyDetail['content']));
-
-            $searchArr = [
-                '&lt;audio class=&quot;fresns_file_audio&quot; controls preload=&quot;metadata&quot; controlsList=&quot;nodownload&quot; src=&quot;',
-                '&quot;&gt;</audio>',
-            ];
-            $replaceArr = [
-                '<audio class="fresns_file_audio" controls preload="metadata" controlsList="nodownload" src="',
-                '"></audio>',
-            ];
-
-            $historyDetail['content'] = str_replace($searchArr, $replaceArr, $historyDetail['content']);
+            $historyDetail['content'] = $commentLog->is_markdown ? str_replace('&amp;lt;', '&lt;', Str::markdown($historyDetail['content'], ['allow_unsafe_links' => false])) : nl2br($historyDetail['content']);
         }
 
         // filter
