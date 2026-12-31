@@ -1999,8 +1999,26 @@ function isAppCenterOrigin(origin) {
     }
 }
 
+// whether a message comes from an iframe of this page (any website can send messages to this page)
+function isIframeMessage(event) {
+    return Array.from(document.querySelectorAll('iframe')).some((iframe) => iframe.contentWindow === event.source);
+}
+
+// whether a url can be opened, a url like "javascript:" would run in this page
+function isWebUrl(url) {
+    try {
+        return ['http:', 'https:'].includes(new URL(url, window.location.href).protocol);
+    } catch (error) {
+        return false;
+    }
+}
+
 // fresns extensions callback
 window.onmessage = function (event) {
+    if (!isIframeMessage(event)) {
+        return;
+    }
+
     let fresnsCallback;
 
     try {
@@ -2017,7 +2035,7 @@ window.onmessage = function (event) {
 
     if (fresnsCallback.code != 0) {
         if (fresnsCallback.message) {
-            window.tips(fresnsCallback.message, fresnsCallback.code);
+            window.tips($('<div>').text(fresnsCallback.message).html(), $('<div>').text(fresnsCallback.code).html());
         }
         return;
     }
@@ -2063,7 +2081,7 @@ window.onmessage = function (event) {
         $('#fresnsModal').modal('hide');
     }
 
-    if (fresnsCallback.action.redirectUrl) {
+    if (fresnsCallback.action.redirectUrl && isWebUrl(fresnsCallback.action.redirectUrl)) {
         window.location.href = fresnsCallback.action.redirectUrl;
     }
 
