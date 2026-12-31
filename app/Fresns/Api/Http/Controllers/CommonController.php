@@ -17,12 +17,14 @@ use App\Fresns\Api\Http\DTO\CommonFileUploadTokenDTO;
 use App\Fresns\Api\Http\DTO\CommonFileUsersDTO;
 use App\Fresns\Api\Http\DTO\CommonInputTipsDTO;
 use App\Fresns\Api\Http\DTO\CommonIpInfoDTO;
+use App\Fresns\Api\Services\ContentService;
 use App\Helpers\CacheHelper;
 use App\Helpers\ConfigHelper;
 use App\Helpers\DateHelper;
 use App\Helpers\FileHelper;
 use App\Helpers\PrimaryHelper;
 use App\Models\App;
+use App\Models\Comment;
 use App\Models\ConversationMessage;
 use App\Models\File;
 use App\Models\FileDownload;
@@ -467,7 +469,8 @@ class CommonController extends Controller
         $dtoRequest = new CommonFileLinkDTO($request->all());
 
         $authAccountId = $this->account()->id;
-        $authUserId = $this->user()->id;
+        $authUser = $this->user();
+        $authUserId = $authUser->id;
 
         $mainRolePerms = PermissionUtility::getUserMainRole($authUserId, $this->langTag())['permissions'];
 
@@ -510,6 +513,36 @@ class CommonController extends Controller
 
         if ($model->deleted_at) {
             throw new ResponseException(32304);
+        }
+
+        // check content view permission, a file can only be downloaded by users who can view its content
+        if ($dtoRequest->type == 'post' || $dtoRequest->type == 'comment') {
+            $post = $dtoRequest->type == 'comment' ? PrimaryHelper::fresnsModelById('post', $model->post_id) : $model;
+
+            if (empty($post) || $post->deleted_at) {
+                throw new ResponseException(37400);
+            }
+
+            if (! $model->is_enabled && $model->user_id != $authUserId) {
+                throw new ResponseException($dtoRequest->type == 'comment' ? 37501 : 37401);
+            }
+
+            ContentService::checkUserContentViewPerm($model->created_at, $authUserId, $authUser->expired_at);
+
+            ContentService::checkGroupContentViewPerm($model->created_at, $post->group_id, $authUserId);
+        }
+
+        if ($dtoRequest->type == 'comment') {
+            // private comment
+            if ($model->privacy_state != Comment::PRIVACY_PUBLIC && ! in_array($authUserId, [$model->user_id, $post->user_id])) {
+                throw new ResponseException(37504);
+            }
+
+            // comment_visibility_rule
+            $visibilityRule = ConfigHelper::fresnsConfigByItemKey('comment_visibility_rule');
+            if ($visibilityRule > 0 && $post->created_at->addDay($visibilityRule)->lt(now())) {
+                throw new ResponseException(37505);
+            }
         }
 
         $permissions = $model?->permissions ?? [];
