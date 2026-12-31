@@ -303,6 +303,11 @@
         // fresns extensions callback
         @if (! Route::is('account-center.user-auth'))
             window.onmessage = function (event) {
+                // any website can send messages to this page, only accept the extension iframe and the page itself (login page not in iframe)
+                if (event.source !== window && event.source !== $('#fresnsModal iframe')[0]?.contentWindow) {
+                    return;
+                }
+
                 let callbackData = FresnsCallback.decode(event.data);
 
                 if (callbackData.code == 40000) {
@@ -311,7 +316,7 @@
                 }
 
                 if (callbackData.code != 0) {
-                    tips(callbackData.message);
+                    tips($('<div>').text(callbackData.message).html());
                     return;
                 }
 
@@ -319,7 +324,7 @@
                     $('#fresnsModal').modal('hide');
                 }
 
-                if (callbackData.action.redirectUrl) {
+                if (callbackData.action.redirectUrl && isWebUrl(callbackData.action.redirectUrl)) {
                     window.location.href = callbackData.action.redirectUrl;
                 }
 
@@ -355,6 +360,15 @@
                 }
             };
         @endif
+
+        // whether a url can be opened, a url like "javascript:" would run in this page
+        function isWebUrl(url) {
+            try {
+                return ['http:', 'https:'].includes(new URL(url, window.location.href).protocol);
+            } catch (error) {
+                return false;
+            }
+        }
 
         // fresns extensions send
         function sendAccountCallback(loginToken) {
