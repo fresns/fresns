@@ -13,6 +13,7 @@ use App\Helpers\PrimaryHelper;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Utilities\InteractionUtility;
+use App\Utilities\PermissionUtility;
 
 class TimelineService
 {
@@ -96,7 +97,7 @@ class TimelineService
 
         // block
         $blockUserIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_USER, $authUserId);
-        $blockGroupIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_GROUP, $authUserId);
+        $filterGroupIds = $this->getFilterGroupIds($authUserId);
         $blockHashtagIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_HASHTAG, $authUserId);
         $blockGeotagIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_GEOTAG, $authUserId);
         $blockPostIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_POST, $authUserId);
@@ -108,13 +109,15 @@ class TimelineService
             $geotagPostQuery->whereNotIn('user_id', $blockUserIds);
             $digestPostQuery->whereNotIn('user_id', $blockUserIds);
         }
-        // block group
-        if ($blockGroupIds) {
-            $userPostQuery->whereNotIn('group_id', $blockGroupIds);
-            $hashtagPostQuery->whereNotIn('group_id', $blockGroupIds);
-            $geotagPostQuery->whereNotIn('group_id', $blockGroupIds);
-            $digestPostQuery->whereNotIn('group_id', $blockGroupIds);
+        // block group and private group
+        if ($filterGroupIds) {
+            $userPostQuery->whereNotIn('group_id', $filterGroupIds);
+            $hashtagPostQuery->whereNotIn('group_id', $filterGroupIds);
+            $geotagPostQuery->whereNotIn('group_id', $filterGroupIds);
+            $digestPostQuery->whereNotIn('group_id', $filterGroupIds);
         }
+        // expired group follow
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $userPostQuery, $groupPostQuery, $hashtagPostQuery, $geotagPostQuery, $digestPostQuery);
         // block hashtag
         if ($blockHashtagIds) {
             $userPostQuery->where(function ($query) use ($blockHashtagIds) {
@@ -253,14 +256,16 @@ class TimelineService
         $postQuery->whereRelation('author', 'is_enabled', true);
 
         // block
-        $blockGroupIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_GROUP, $authUserId);
+        $filterGroupIds = $this->getFilterGroupIds($authUserId);
         $blockHashtagIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_HASHTAG, $authUserId);
         $blockGeotagIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_GEOTAG, $authUserId);
         $blockPostIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_POST, $authUserId);
 
-        $postQuery->when($blockGroupIds, function ($query, $value) {
+        $postQuery->when($filterGroupIds, function ($query, $value) {
             $query->whereNotIn('group_id', $value);
         });
+
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $postQuery);
 
         $postQuery->when($blockHashtagIds, function ($query, $value) {
             $query->where(function ($postQuery) use ($value) {
@@ -338,6 +343,8 @@ class TimelineService
 
         $followGroupIds = InteractionUtility::getFollowIdArr(InteractionUtility::TYPE_GROUP, $authUserId);
         $postQuery->whereIn('group_id', $followGroupIds);
+
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $postQuery);
 
         // is_enabled
         $postQuery->where(function ($query) use ($authUserId) {
@@ -449,7 +456,7 @@ class TimelineService
 
         // block
         $blockUserIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_USER, $authUserId);
-        $blockGroupIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_GROUP, $authUserId);
+        $filterGroupIds = $this->getFilterGroupIds($authUserId);
         $blockGeotagIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_GEOTAG, $authUserId);
         $blockPostIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_POST, $authUserId);
 
@@ -457,9 +464,11 @@ class TimelineService
             $query->whereNotIn('user_id', $value);
         });
 
-        $postQuery->when($blockGroupIds, function ($query, $value) {
+        $postQuery->when($filterGroupIds, function ($query, $value) {
             $query->whereNotIn('group_id', $value);
         });
+
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $postQuery);
 
         $postQuery->when($blockGeotagIds, function ($query, $value) {
             $query->whereNotIn('geotag_id', $value);
@@ -541,7 +550,7 @@ class TimelineService
 
         // block
         $blockUserIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_USER, $authUserId);
-        $blockGroupIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_GROUP, $authUserId);
+        $filterGroupIds = $this->getFilterGroupIds($authUserId);
         $blockHashtagIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_HASHTAG, $authUserId);
         $blockPostIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_POST, $authUserId);
 
@@ -549,9 +558,11 @@ class TimelineService
             $query->whereNotIn('user_id', $value);
         });
 
-        $postQuery->when($blockGroupIds, function ($query, $value) {
+        $postQuery->when($filterGroupIds, function ($query, $value) {
             $query->whereNotIn('group_id', $value);
         });
+
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $postQuery);
 
         $postQuery->when($blockHashtagIds, function ($query, $value) {
             $query->where(function ($postQuery) use ($value) {
@@ -639,7 +650,7 @@ class TimelineService
         // follow user comments
         $userCommentQuery = Comment::whereIn('user_id', $followUserIds)->where('is_anonymous', false);
         // follow group comments
-        $groupCommentQuery = Comment::whereDoesntHave('post', function ($query) use ($followGroupIds) {
+        $groupCommentQuery = Comment::whereHas('post', function ($query) use ($followGroupIds) {
             $query->whereIn('group_id', $followGroupIds);
         });
         // follow hashtag comments
@@ -707,7 +718,7 @@ class TimelineService
 
         // block
         $blockUserIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_USER, $authUserId);
-        $blockGroupIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_GROUP, $authUserId);
+        $filterGroupIds = $this->getFilterGroupIds($authUserId);
         $blockHashtagIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_HASHTAG, $authUserId);
         $blockGeotagIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_GEOTAG, $authUserId);
         $blockPostIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_POST, $authUserId);
@@ -720,21 +731,23 @@ class TimelineService
             $geotagCommentQuery->whereNotIn('user_id', $blockUserIds);
             $digestCommentQuery->whereNotIn('user_id', $blockUserIds);
         }
-        // block group
-        if ($blockGroupIds) {
-            $userCommentQuery->whereDoesntHave('post', function ($query) use ($blockGroupIds) {
-                $query->whereNotIn('group_id', $blockGroupIds);
+        // block group and private group
+        if ($filterGroupIds) {
+            $userCommentQuery->whereHas('post', function ($query) use ($filterGroupIds) {
+                $query->whereNotIn('group_id', $filterGroupIds);
             });
-            $hashtagCommentQuery->whereDoesntHave('post', function ($query) use ($blockGroupIds) {
-                $query->whereNotIn('group_id', $blockGroupIds);
+            $hashtagCommentQuery->whereHas('post', function ($query) use ($filterGroupIds) {
+                $query->whereNotIn('group_id', $filterGroupIds);
             });
-            $geotagCommentQuery->whereDoesntHave('post', function ($query) use ($blockGroupIds) {
-                $query->whereNotIn('group_id', $blockGroupIds);
+            $geotagCommentQuery->whereHas('post', function ($query) use ($filterGroupIds) {
+                $query->whereNotIn('group_id', $filterGroupIds);
             });
-            $digestCommentQuery->whereDoesntHave('post', function ($query) use ($blockGroupIds) {
-                $query->whereNotIn('group_id', $blockGroupIds);
+            $digestCommentQuery->whereHas('post', function ($query) use ($filterGroupIds) {
+                $query->whereNotIn('group_id', $filterGroupIds);
             });
         }
+        // expired group follow
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $userCommentQuery, $groupCommentQuery, $hashtagCommentQuery, $geotagCommentQuery, $digestCommentQuery);
         // block hashtag
         if ($blockHashtagIds) {
             $userCommentQuery->where(function ($query) use ($blockHashtagIds) {
@@ -770,8 +783,8 @@ class TimelineService
         if ($blockPostIds) {
             $userCommentQuery->whereNotIn('post_id', $blockPostIds);
             $groupCommentQuery->whereNotIn('post_id', $blockPostIds);
-            $hashtagCommentQuery->whereNotIn('geotag_id', $blockPostIds);
-            $geotagCommentQuery->whereNotIn('geotag_id', $blockPostIds);
+            $hashtagCommentQuery->whereNotIn('post_id', $blockPostIds);
+            $geotagCommentQuery->whereNotIn('post_id', $blockPostIds);
             $digestCommentQuery->whereNotIn('post_id', $blockPostIds);
         }
         // block comment
@@ -888,17 +901,19 @@ class TimelineService
         $commentQuery->where('top_parent_id', 0)->where('privacy_state', Comment::PRIVACY_PUBLIC);
 
         // block
-        $blockGroupIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_GROUP, $authUserId);
+        $filterGroupIds = $this->getFilterGroupIds($authUserId);
         $blockHashtagIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_HASHTAG, $authUserId);
         $blockGeotagIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_GEOTAG, $authUserId);
         $blockPostIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_POST, $authUserId);
         $blockCommentIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_COMMENT, $authUserId);
 
-        $commentQuery->when($blockGroupIds, function ($query, $value) {
-            $query->whereDoesntHave('post', function ($query) use ($value) {
+        $commentQuery->when($filterGroupIds, function ($query, $value) {
+            $query->whereHas('post', function ($query) use ($value) {
                 $query->whereNotIn('group_id', $value);
             });
         });
+
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $commentQuery);
 
         $commentQuery->when($blockHashtagIds, function ($query, $value) {
             $query->where(function ($commentQuery) use ($value) {
@@ -979,9 +994,11 @@ class TimelineService
         $commentQuery = Comment::query();
 
         $followGroupIds = InteractionUtility::getFollowIdArr(InteractionUtility::TYPE_GROUP, $authUserId);
-        $commentQuery->whereDoesntHave('post', function ($query) use ($followGroupIds) {
+        $commentQuery->whereHas('post', function ($query) use ($followGroupIds) {
             $query->whereIn('group_id', $followGroupIds);
         });
+
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $commentQuery);
 
         // is_enabled
         $commentQuery->where(function ($query) use ($authUserId) {
@@ -1111,7 +1128,7 @@ class TimelineService
 
         // block
         $blockUserIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_USER, $authUserId);
-        $blockGroupIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_GROUP, $authUserId);
+        $filterGroupIds = $this->getFilterGroupIds($authUserId);
         $blockGeotagIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_GEOTAG, $authUserId);
         $blockPostIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_POST, $authUserId);
         $blockCommentIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_COMMENT, $authUserId);
@@ -1120,11 +1137,13 @@ class TimelineService
             $query->whereNotIn('user_id', $value);
         });
 
-        $commentQuery->when($blockGroupIds, function ($query, $value) {
-            $query->whereDoesntHave('post', function ($query) use ($value) {
+        $commentQuery->when($filterGroupIds, function ($query, $value) {
+            $query->whereHas('post', function ($query) use ($value) {
                 $query->whereNotIn('group_id', $value);
             });
         });
+
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $commentQuery);
 
         $commentQuery->when($blockGeotagIds, function ($query, $value) {
             $query->whereNotIn('geotag_id', $value);
@@ -1217,7 +1236,7 @@ class TimelineService
 
         // block
         $blockUserIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_USER, $authUserId);
-        $blockGroupIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_GROUP, $authUserId);
+        $filterGroupIds = $this->getFilterGroupIds($authUserId);
         $blockHashtagIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_HASHTAG, $authUserId);
         $blockPostIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_POST, $authUserId);
         $blockCommentIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_COMMENT, $authUserId);
@@ -1226,11 +1245,13 @@ class TimelineService
             $query->whereNotIn('user_id', $value);
         });
 
-        $commentQuery->when($blockGroupIds, function ($query, $value) {
-            $query->whereDoesntHave('post', function ($query) use ($value) {
+        $commentQuery->when($filterGroupIds, function ($query, $value) {
+            $query->whereHas('post', function ($query) use ($value) {
                 $query->whereNotIn('group_id', $value);
             });
         });
+
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $commentQuery);
 
         $commentQuery->when($blockHashtagIds, function ($query, $value) {
             $query->where(function ($commentQuery) use ($value) {
@@ -1293,5 +1314,14 @@ class TimelineService
         $comments = $commentQuery->latest()->paginate(\request()->get('pageSize', 15));
 
         return $comments;
+    }
+
+    // get the group ids to exclude, same as the content list: private groups that the user cannot view, and blocked groups
+    private function getFilterGroupIds(int $authUserId): array
+    {
+        $privateGroupIds = PermissionUtility::getGroupContentFilterIdArr($authUserId);
+        $blockGroupIds = InteractionUtility::getBlockIdArr(InteractionUtility::TYPE_GROUP, $authUserId);
+
+        return array_unique(array_merge($privateGroupIds, $blockGroupIds));
     }
 }

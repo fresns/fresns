@@ -185,11 +185,13 @@ class CommentController extends Controller
             $query->whereNotIn('user_id', $value);
         });
 
-        $commentQuery->when($blockGroupIds, function ($query, $value) {
-            $query->whereDoesntHave('post', function ($query) use ($value) {
+        $commentQuery->when($filterGroupIds, function ($query, $value) {
+            $query->whereHas('post', function ($query) use ($value) {
                 $query->whereNotIn('group_id', $value);
             });
         });
+
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $commentQuery);
 
         $commentQuery->when($filterHashtagIds, function ($query, $value) {
             $query->where(function ($postQuery) use ($value) {
@@ -307,7 +309,7 @@ class CommentController extends Controller
 
             $viewGroupIdArr = $groupExplodeArr['idArr'];
 
-            $commentQuery->whereDoesntHave('post', function ($query) use ($viewGroupIdArr) {
+            $commentQuery->whereHas('post', function ($query) use ($viewGroupIdArr) {
                 $query->whereIn('group_id', $viewGroupIdArr);
             });
         }
@@ -817,6 +819,12 @@ class CommentController extends Controller
 
         ContentService::checkGroupContentViewPerm($comment->created_at, $comment->post->group_id, $authUser?->id);
 
+        // comment_visibility_rule
+        $visibilityRule = ConfigHelper::fresnsConfigByItemKey('comment_visibility_rule');
+        if ($visibilityRule > 0 && $comment->post->created_at->addDay($visibilityRule)->lt(now())) {
+            throw new ResponseException(37505);
+        }
+
         $historyQuery = CommentLog::where('comment_id', $comment->id)->where('state', CommentLog::STATE_SUCCESS)->latest();
 
         // has author
@@ -890,6 +898,12 @@ class CommentController extends Controller
         ContentService::checkUserContentViewPerm($commentLog->comment->created_at, $authUser?->id, $authUser?->expired_at);
 
         ContentService::checkGroupContentViewPerm($commentLog->comment->created_at, $commentLog->post->group_id, $authUser?->id);
+
+        // comment_visibility_rule
+        $visibilityRule = ConfigHelper::fresnsConfigByItemKey('comment_visibility_rule');
+        if ($visibilityRule > 0 && $commentLog->post->created_at->addDay($visibilityRule)->lt(now())) {
+            throw new ResponseException(37505);
+        }
 
         $historyOptions = [
             'viewType' => 'detail',
@@ -1115,10 +1129,12 @@ class CommentController extends Controller
         }
 
         $commentQuery->when($filterGroupIds, function ($query, $value) {
-            $query->whereDoesntHave('post', function ($query) use ($value) {
+            $query->whereHas('post', function ($query) use ($value) {
                 $query->whereNotIn('group_id', $value);
             });
         });
+
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $commentQuery);
 
         // nearby
         $nearbyConfig = ConfigHelper::fresnsConfigByItemKeys([

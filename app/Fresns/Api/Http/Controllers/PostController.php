@@ -170,6 +170,8 @@ class PostController extends Controller
             $query->whereNotIn('group_id', $value);
         });
 
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $postQuery);
+
         $postQuery->when($filterHashtagIds, function ($query, $value) {
             $query->where(function ($postQuery) use ($value) {
                 $postQuery->whereDoesntHave('hashtagUsages')->orWhereHas('hashtagUsages', function ($query) use ($value) {
@@ -758,6 +760,8 @@ class PostController extends Controller
             $query->whereNotIn('group_id', $value);
         });
 
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $postQuery);
+
         // datetime limit
         $dateLimit = ContentService::getContentDateLimit($authUserId, $authUser?->expired_at);
         $postQuery->when($dateLimit, function ($query, $value) {
@@ -1185,6 +1189,8 @@ class PostController extends Controller
         $postQuery->when($filterGroupIds, function ($query, $value) {
             $query->whereNotIn('group_id', $value);
         });
+
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $postQuery);
 
         // nearby
         $nearbyConfig = ConfigHelper::fresnsConfigByItemKeys([
