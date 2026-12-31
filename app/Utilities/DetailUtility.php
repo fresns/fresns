@@ -1532,8 +1532,9 @@ class DetailUtility
         }
         unset($historyDetail['detailContent']);
 
-        // public or private
-        $commentPrivacy = $historyDetail['privacy'];
+        // public or private, not cached, because the current privacy of the comment also applies to its histories
+        $isPrivate = $historyDetail['privacy'] == 'private' || $commentLog->is_private || $commentLog->comment?->privacy_state != Comment::PRIVACY_PUBLIC;
+        $commentPrivacy = $isPrivate ? 'private' : 'public';
 
         // authUserId
         if ($authUserId) {
@@ -1545,7 +1546,7 @@ class DetailUtility
         }
 
         // checkPermissions
-        if ($options['checkPermissions'] ?? false && $commentPrivacy == 'private') {
+        if (($options['checkPermissions'] ?? false) && $commentPrivacy == 'private') {
             $newContent = [
                 'content' => null,
                 'isBrief' => false,

@@ -812,6 +812,12 @@ class CommentController extends Controller
 
         ContentService::checkGroupContentViewPerm($comment->created_at, $comment->post->group_id, $authUser?->id);
 
+        // comment_visibility_rule
+        $visibilityRule = ConfigHelper::fresnsConfigByItemKey('comment_visibility_rule');
+        if ($visibilityRule > 0 && $comment->post->created_at->addDay($visibilityRule)->lt(now())) {
+            throw new ResponseException(37505);
+        }
+
         $historyQuery = CommentLog::where('comment_id', $comment->id)->where('state', CommentLog::STATE_SUCCESS)->latest();
 
         // has author
@@ -885,6 +891,12 @@ class CommentController extends Controller
         ContentService::checkUserContentViewPerm($commentLog->comment->created_at, $authUser?->id, $authUser?->expired_at);
 
         ContentService::checkGroupContentViewPerm($commentLog->comment->created_at, $commentLog->post->group_id, $authUser?->id);
+
+        // comment_visibility_rule
+        $visibilityRule = ConfigHelper::fresnsConfigByItemKey('comment_visibility_rule');
+        if ($visibilityRule > 0 && $commentLog->post->created_at->addDay($visibilityRule)->lt(now())) {
+            throw new ResponseException(37505);
+        }
 
         $historyOptions = [
             'viewType' => 'detail',
