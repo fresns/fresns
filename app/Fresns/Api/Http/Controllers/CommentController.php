@@ -185,8 +185,8 @@ class CommentController extends Controller
             $query->whereNotIn('user_id', $value);
         });
 
-        $commentQuery->when($blockGroupIds, function ($query, $value) {
-            $query->whereDoesntHave('post', function ($query) use ($value) {
+        $commentQuery->when($filterGroupIds, function ($query, $value) {
+            $query->whereHas('post', function ($query) use ($value) {
                 $query->whereNotIn('group_id', $value);
             });
         });
@@ -307,7 +307,7 @@ class CommentController extends Controller
 
             $viewGroupIdArr = $groupExplodeArr['idArr'];
 
-            $commentQuery->whereDoesntHave('post', function ($query) use ($viewGroupIdArr) {
+            $commentQuery->whereHas('post', function ($query) use ($viewGroupIdArr) {
                 $query->whereIn('group_id', $viewGroupIdArr);
             });
         }
@@ -1110,7 +1110,7 @@ class CommentController extends Controller
         }
 
         $commentQuery->when($filterGroupIds, function ($query, $value) {
-            $query->whereDoesntHave('post', function ($query) use ($value) {
+            $query->whereHas('post', function ($query) use ($value) {
                 $query->whereNotIn('group_id', $value);
             });
         });
