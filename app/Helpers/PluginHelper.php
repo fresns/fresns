@@ -66,7 +66,7 @@ class PluginHelper
 
             $link = null;
             if ($plugin) {
-                $host = empty($plugin->plugin_host) ? config('app.url') : $plugin->plugin_host;
+                $host = empty($plugin->app_host) ? config('app.url') : $plugin->app_host;
 
                 $link = StrHelper::qualifyUrl($plugin->access_path, $host);
             }
