@@ -216,10 +216,14 @@ class AppController extends Controller
         return view('FsView::app-center.iframe', compact('url'));
     }
 
-    // iframe
+    // iframe, only paths and web urls can be embedded, a url like "javascript:" would run in the panel
     public function iframe(Request $request)
     {
-        $url = $request->url;
+        $url = $request->query('url');
+
+        if (! is_string($url) || ! preg_match('/^(\/|https?:\/\/)/i', $url)) {
+            abort(404);
+        }
 
         return view('FsView::app-center.iframe', compact('url'));
     }
