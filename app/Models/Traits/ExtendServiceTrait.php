@@ -62,8 +62,8 @@ trait ExtendServiceTrait
 
                 $item['title'] = StrHelper::languageContent($content['title'] ?? null, $langTag);
                 $item['titleColor'] = $content['titleColor'] ?? null;
-                $item['endDateTime'] = $extendData->ended_at;
-                $item['status'] = $extendData->ended_at->isPast();
+                $item['endDateTime'] = $extendData->ended_at?->format('Y-m-d H:i:s');
+                $item['status'] = ! $extendData->ended_at?->isPast(); // false means it has ended
                 $item['actionUserCount'] = 0;
                 $item['hasOperated'] = false;
                 $item['items'] = $actionItemArr;

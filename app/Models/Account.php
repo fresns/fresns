@@ -40,11 +40,10 @@ class Account extends Authenticatable
 
     protected $guarded = ['type'];
 
-    protected $dates = [
-        'birthday',
-        'last_login_at',
-        'verify_at',
-        'wait_delete_at',
+    protected $casts = [
+        'last_login_at' => 'datetime',
+        'verify_at' => 'datetime',
+        'wait_delete_at' => 'datetime',
     ];
 
     protected $hidden = [

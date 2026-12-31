@@ -20,11 +20,8 @@ class Geotag extends Model
         'district' => 'json',
         'address' => 'json',
         'more_info' => 'json',
-    ];
-
-    protected $dates = [
-        'last_post_at',
-        'last_comment_at',
+        'last_post_at' => 'datetime',
+        'last_comment_at' => 'datetime',
     ];
 
     public function getFsidKey()

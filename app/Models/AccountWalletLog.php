@@ -27,10 +27,7 @@ class AccountWalletLog extends Model
 
     protected $casts = [
         'more_info' => 'json',
-    ];
-
-    protected $dates = [
-        'success_at',
+        'success_at' => 'datetime',
     ];
 
     public function scopeType($query, int $type)

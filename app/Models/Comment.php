@@ -28,11 +28,8 @@ class Comment extends Model
     protected $casts = [
         'more_info' => 'json',
         'permissions' => 'json',
-    ];
-
-    protected $dates = [
-        'last_edit_at',
-        'last_comment_at',
+        'last_edit_at' => 'datetime',
+        'last_comment_at' => 'datetime',
     ];
 
     public function getFsidKey()

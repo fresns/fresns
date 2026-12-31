@@ -39,18 +39,15 @@ class User extends Model
 
     protected $casts = [
         'more_info' => 'json',
-    ];
-
-    protected $dates = [
-        'verified_at',
-        'expired_at',
-        'last_login_at',
-        'last_activity_at',
-        'last_post_at',
-        'last_comment_at',
-        'last_username_at',
-        'last_nickname_at',
-        'wait_delete_at',
+        'verified_at' => 'datetime',
+        'expired_at' => 'datetime',
+        'last_login_at' => 'datetime',
+        'last_activity_at' => 'datetime',
+        'last_post_at' => 'datetime',
+        'last_comment_at' => 'datetime',
+        'last_username_at' => 'datetime',
+        'last_nickname_at' => 'datetime',
+        'wait_delete_at' => 'datetime',
     ];
 
     public static function boot()

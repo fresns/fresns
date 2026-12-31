@@ -13,8 +13,8 @@ class UserRole extends Model
     const TYPE_GENERAL = 0;
     const TYPE_MAIN = 1;
 
-    protected $dates = [
-        'expired_at',
+    protected $casts = [
+        'expired_at' => 'datetime',
     ];
 
     public function scopeType($query, int $type)
