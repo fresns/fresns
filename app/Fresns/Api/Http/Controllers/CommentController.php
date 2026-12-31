@@ -611,7 +611,7 @@ class CommentController extends Controller
         if ($visibilityRule > 0) {
             $visibilityTime = $comment->post->created_at->addDay($visibilityRule);
 
-            if ($visibilityTime->gt(now())) {
+            if ($visibilityTime->lt(now())) {
                 throw new ResponseException(37505);
             }
         }
