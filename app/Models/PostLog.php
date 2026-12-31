@@ -27,10 +27,7 @@ class PostLog extends Model
         'location_info' => 'json',
         'more_info' => 'json',
         'permissions' => 'json',
-    ];
-
-    protected $dates = [
-        'submit_at',
+        'submit_at' => 'datetime',
     ];
 
     public function getFsidKey()

@@ -33,11 +33,8 @@ class Group extends Model
         'description' => 'json',
         'more_info' => 'json',
         'permissions' => 'json',
-    ];
-
-    protected $dates = [
-        'last_post_at',
-        'last_comment_at',
+        'last_post_at' => 'datetime',
+        'last_comment_at' => 'datetime',
     ];
 
     public function getFsidKey()

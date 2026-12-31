@@ -24,7 +24,7 @@ class TempVerifyCode extends Model
 
     use Traits\IsEnabledTrait;
 
-    protected $dates = [
-        'expired_at',
+    protected $casts = [
+        'expired_at' => 'datetime',
     ];
 }

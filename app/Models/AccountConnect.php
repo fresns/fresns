@@ -51,10 +51,7 @@ class AccountConnect extends Model
 
     protected $casts = [
         'more_info' => 'json',
-    ];
-
-    protected $dates = [
-        'refresh_token_expired_at',
+        'refresh_token_expired_at' => 'datetime',
     ];
 
     public function account()

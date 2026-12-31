@@ -26,6 +26,7 @@ class Extend extends Model
     protected $casts = [
         'content' => 'json',
         'action_items' => 'json',
+        'ended_at' => 'datetime',
     ];
 
     public function getFsidKey()
