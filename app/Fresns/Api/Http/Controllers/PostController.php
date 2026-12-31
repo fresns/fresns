@@ -1192,7 +1192,7 @@ class PostController extends Controller
 
         $nearbyLength = match ($unit) {
             'km' => $length,
-            'mi' => $length * 0.6214,
+            'mi' => $length / 0.6214,
             default => $length,
         };
         $distance = $nearbyLength * 1000;
@@ -1203,9 +1203,13 @@ class PostController extends Controller
         switch (config('database.default')) {
             case 'sqlite':
                 $postQuery->whereHas('geotag', function ($query) use ($mapLng, $mapLat, $distance) {
-                    $query->selectRaw("*, ( 6371 * acos( cos( radians(?) ) * cos( radians( map_latitude ) ) * cos( radians( map_longitude ) - radians(?) ) + sin( radians(?) ) * sin( radians( map_latitude ) ) ) ) AS distance", [$mapLat, $mapLng, $mapLat])
-                        ->having('distance', '<=', $distance)
-                        ->orderBy('distance');
+                    // in meters, like $distance; CAST because float bindings are sent as text
+                    $query->whereRaw("( 6371000 * acos( min( 1, cos( radians(?) ) * cos( radians( map_latitude ) ) * cos( radians( map_longitude ) - radians(?) ) + sin( radians(?) ) * sin( radians( map_latitude ) ) ) ) ) <= CAST(? AS REAL)", [
+                        $mapLat,
+                        $mapLng,
+                        $mapLat,
+                        $distance
+                    ]);
                 });
                 break;
 

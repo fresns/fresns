@@ -19,6 +19,8 @@ class GeotagListDTO extends DTO
             'mapId' => ['integer', 'nullable', 'between:1,10'],
             'mapLng' => ['numeric', 'nullable', 'min:-180', 'max:180'],
             'mapLat' => ['numeric', 'nullable', 'min:-90', 'max:90'],
+            'unit' => ['string', 'nullable', 'in:km,mi'],
+            'length' => ['integer', 'nullable'],
             'createdDays' => ['integer', 'nullable'],
             'createdDate' => ['string', 'nullable', 'in:today,yesterday,week,lastWeek,month,lastMonth,year,lastYear'],
             'createdDateGt' => ['date_format:Y-m-d', 'nullable', 'before:createdDateLt'], // hashtags->created_at

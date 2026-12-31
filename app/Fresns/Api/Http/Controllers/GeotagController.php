@@ -77,7 +77,7 @@ class GeotagController extends Controller
 
             $nearbyLength = match ($unit) {
                 'km' => $length,
-                'mi' => $length * 0.6214,
+                'mi' => $length / 0.6214,
                 default => $length,
             };
             $distance = $nearbyLength * 1000;
@@ -87,8 +87,11 @@ class GeotagController extends Controller
 
             switch (config('database.default')) {
                 case 'sqlite':
-                    $geotagQuery->select(DB::raw("*, ( 6371 * acos( cos( radians($mapLat) ) * cos( radians( map_latitude ) ) * cos( radians( map_longitude ) - radians($mapLng) ) + sin( radians($mapLat) ) * sin( radians( map_latitude ) ) ) ) AS distance"))
-                        ->having('distance', '<=', $distance)
+                    // in meters, like $distance; CAST because float bindings are sent as text
+                    $distanceSql = '( 6371000 * acos( min( 1, cos( radians(?) ) * cos( radians( map_latitude ) ) * cos( radians( map_longitude ) - radians(?) ) + sin( radians(?) ) * sin( radians( map_latitude ) ) ) ) )';
+
+                    $geotagQuery->selectRaw("*, {$distanceSql} AS distance", [$mapLat, $mapLng, $mapLat])
+                        ->whereRaw("{$distanceSql} <= CAST(? AS REAL)", [$mapLat, $mapLng, $mapLat, $distance])
                         ->orderBy('distance');
                     break;
 
