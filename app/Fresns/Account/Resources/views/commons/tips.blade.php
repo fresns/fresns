@@ -19,7 +19,7 @@
 
 @push('script')
     <script>
-        const redirectURL = "{!! $redirectURL !!}";
+        const redirectURL = @json($redirectURL);
 
         if (redirectURL && window.top == window.self) {
             setTimeout(function() {

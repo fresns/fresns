@@ -120,7 +120,7 @@
 @push('script')
     <script>
         const loginType = "{{ $loginType }}";
-        const redirectURL = "{!! $redirectURL !!}";
+        const redirectURL = @json($redirectURL);
 
         const selectUser = $('#selectUser');
 

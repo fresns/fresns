@@ -401,10 +401,8 @@ class WebController extends Controller
             $postMessageKey = Cookie::get('fresns_post_message_key');
         }
 
-        $redirectURL = $request->redirectURL ?? Cookie::get('fresns_redirect_url');
-        if ($redirectURL && $redirectURL != '{redirectUrl}') {
-            $redirectURL = urlencode($redirectURL);
-        }
+        // checked by the FresnsCallback middleware
+        $redirectURL = urlencode($request->attributes->get('fresns_redirect_url') ?? '');
 
         $pluginUrl = Str::replace('{accessToken}', $accessToken, $url);
         $pluginUrl = Str::replace('{postMessageKey}', $postMessageKey, $pluginUrl);
