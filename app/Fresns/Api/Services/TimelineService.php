@@ -771,8 +771,8 @@ class TimelineService
         if ($blockPostIds) {
             $userCommentQuery->whereNotIn('post_id', $blockPostIds);
             $groupCommentQuery->whereNotIn('post_id', $blockPostIds);
-            $hashtagCommentQuery->whereNotIn('geotag_id', $blockPostIds);
-            $geotagCommentQuery->whereNotIn('geotag_id', $blockPostIds);
+            $hashtagCommentQuery->whereNotIn('post_id', $blockPostIds);
+            $geotagCommentQuery->whereNotIn('post_id', $blockPostIds);
             $digestCommentQuery->whereNotIn('post_id', $blockPostIds);
         }
         // block comment
