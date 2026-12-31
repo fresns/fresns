@@ -34,8 +34,7 @@ class DateHelper
             $dbNow = DateHelper::fresnsDatabaseCurrentDateTime();
             $hour = Carbon::parse($standardTime)->floatDiffInHours($dbNow, false);
 
-            $hour = round($hour);
-
+            // no rounding, the closest value also needs to match half-hour time zones
             $closestTimezone = 8;
             $closestDiff = INF;
             foreach ($utc as $tz) {
@@ -124,14 +123,9 @@ class DateHelper
         }
 
         if ($timezone) {
-            $timezoneSign = $timezone[0] == '+' ? '-' : '+';
-            $newDatetime = new DateTime($datetime, new DateTimeZone('Etc/GMT'.$timezoneSign.substr($timezone, 1)));
+            $newDatetime = new DateTime($datetime, DateHelper::utcToDateTimeZone($timezone));
 
-            $dbTimezone = DateHelper::fresnsDatabaseTimezone();
-            $dbTimezoneSign = $dbTimezone[0] == '+' ? '-' : '+';
-            $targetTimezone = new DateTimeZone('Etc/GMT'.$dbTimezoneSign.substr($dbTimezone, 1));
-
-            $newDatetime->setTimezone($targetTimezone);
+            $newDatetime->setTimezone(DateHelper::utcToDateTimeZone(DateHelper::fresnsDatabaseTimezone()));
         } else {
             $newDatetime = new DateTime($datetime, new DateTimeZone(date_default_timezone_get()));
         }
@@ -151,10 +145,22 @@ class DateHelper
     // Converts a decimal number representing hours into "hh:mm" format.
     public static function convertDecimalToHours(float $value)
     {
-        $value = (float) $value;
-        $decimalPart = $value - floor($value);
+        $absValue = abs($value);
+        $decimalPart = $absValue - floor($absValue);
 
-        return ($decimalPart == 0) ? (int) $value : (int) ($value).':'.((int) ($decimalPart * 100) * 60) / 100;
+        if ($decimalPart == 0) {
+            return (int) $value;
+        }
+
+        return ($value < 0 ? '-' : '').(int) $absValue.':'.((int) ($decimalPart * 100) * 60) / 100;
+    }
+
+    // Converts a utc time zone value (+8, -5, +5.5) into a DateTimeZone.
+    private static function utcToDateTimeZone(string $utc): DateTimeZone
+    {
+        $value = (float) $utc;
+
+        return new DateTimeZone('GMT'.($value < 0 ? '-' : '+').DateHelper::convertDecimalToHours(abs($value)));
     }
 
     // Output time value by time zone
@@ -169,15 +175,9 @@ class DateHelper
         }
 
         if ($timezone) {
-            $dbTimezone = DateHelper::fresnsDatabaseTimezone();
-            $dbTimezoneSign = $dbTimezone[0] == '+' ? '-' : '+';
+            $newDatetime = new DateTime($datetime, DateHelper::utcToDateTimeZone(DateHelper::fresnsDatabaseTimezone()));
 
-            $newDatetime = new DateTime($datetime, new DateTimeZone('Etc/GMT'.$dbTimezoneSign.static::convertDecimalToHours((float) $dbTimezone)));
-
-            $timezoneSign = $timezone[0];
-            $targetTimezone = new DateTimeZone('GMT'.$timezoneSign.static::convertDecimalToHours((float) $timezone));
-
-            $newDatetime->setTimezone($targetTimezone);
+            $newDatetime->setTimezone(DateHelper::utcToDateTimeZone($timezone));
         } else {
             $newDatetime = new DateTime($datetime, new DateTimeZone(date_default_timezone_get()));
         }
