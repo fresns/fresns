@@ -585,12 +585,8 @@ class ConfigUtility
             CacheHelper::put($publishConfig, $cacheKey, $cacheTag, $cacheTime);
         }
 
-        $publishConfig['limit']['periodStart'] = DateHelper::fresnsDateTimeByTimezone($publishConfig['limit']['periodStart'], $timezone, $langTag);
-        $publishConfig['limit']['periodEnd'] = DateHelper::fresnsDateTimeByTimezone($publishConfig['limit']['periodEnd'], $timezone, $langTag);
-        $publishConfig['limit']['cycleStart'] = DateHelper::fresnsTimeByTimezone($publishConfig['limit']['cycleStart'], $timezone);
-        $publishConfig['limit']['cycleEnd'] = DateHelper::fresnsTimeByTimezone($publishConfig['limit']['cycleEnd'], $timezone);
-
         // is in time
+        // the limit times are stored in the database timezone, so check them before converting to the client timezone
         if ($publishConfig['limit']['status']) {
             $dbDateTime = DateHelper::fresnsDatabaseCurrentDateTime();
             $newDateTime = Carbon::createFromFormat('Y-m-d H:i:s', $dbDateTime);
@@ -605,24 +601,21 @@ class ConfigUtility
 
                 case 2:
                     // cycle
-                    // H:i
+                    // H:i or H:i:s
                     $dbDate = date('Y-m-d', strtotime($dbDateTime));
-                    $cycleStart = "{$dbDate} {$publishConfig['limit']['cycleStart']}:00"; // Y-m-d H:i:s
-                    $cycleEnd = "{$dbDate} {$publishConfig['limit']['cycleEnd']}:00"; // Y-m-d H:i:s
 
-                    $periodStart = Carbon::createFromFormat('Y-m-d H:i:s', $cycleStart); // 2022-07-02 22:30:00
-                    $periodEnd = Carbon::createFromFormat('Y-m-d H:i:s', $cycleEnd); // 2022-07-02 08:30:00
+                    $periodStart = Carbon::parse("{$dbDate} {$publishConfig['limit']['cycleStart']}"); // 2022-07-02 22:30:00
+                    $periodEnd = Carbon::parse("{$dbDate} {$publishConfig['limit']['cycleEnd']}"); // 2022-07-02 08:30:00
 
-                    // 2022-07-02 22:30:00 > 2022-07-02 08:30:00
+                    // across midnight: 2022-07-02 22:30:00 > 2022-07-02 08:30:00
                     if ($periodStart->gt($periodEnd)) {
-                        // previous day 2022-07-01 08:30:00
-                        $periodStart = $periodStart->subDay();
-                    }
-
-                    // 2022-07-02 08:30:00 < 2022-07-02 22:30:00
-                    if ($periodEnd->lt($periodStart)) {
-                        // next day 2022-07-03 08:30:00
-                        $periodEnd = $periodEnd->addDay();
+                        if ($newDateTime->gte($periodStart)) {
+                            // started today, ends next day 2022-07-03 08:30:00
+                            $periodEnd = $periodEnd->addDay();
+                        } else {
+                            // started previous day 2022-07-01 22:30:00, ends today
+                            $periodStart = $periodStart->subDay();
+                        }
                     }
                     break;
             }
@@ -634,6 +627,12 @@ class ConfigUtility
                 $publishConfig['limit']['isInTime'] = true;
             }
         }
+
+        // output by client timezone and language
+        $publishConfig['limit']['periodStart'] = DateHelper::fresnsDateTimeByTimezone($publishConfig['limit']['periodStart'], $timezone, $langTag);
+        $publishConfig['limit']['periodEnd'] = DateHelper::fresnsDateTimeByTimezone($publishConfig['limit']['periodEnd'], $timezone, $langTag);
+        $publishConfig['limit']['cycleStart'] = DateHelper::fresnsTimeByTimezone($publishConfig['limit']['cycleStart'], $timezone);
+        $publishConfig['limit']['cycleEnd'] = DateHelper::fresnsTimeByTimezone($publishConfig['limit']['cycleEnd'], $timezone);
 
         return $publishConfig;
     }
