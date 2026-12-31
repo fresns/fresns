@@ -703,7 +703,7 @@ class PostController extends Controller
         ContentService::checkGroupContentViewPerm($post->created_at, $post->group_id, $authUser?->id);
 
         // query
-        $postQuery = Post::query();
+        $postQuery = Post::where('quoted_post_id', $post->id);
 
         // has author
         $postQuery->whereRelation('author', 'is_enabled', true);

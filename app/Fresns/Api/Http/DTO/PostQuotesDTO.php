@@ -15,6 +15,9 @@ class PostQuotesDTO extends DTO
     public function rules(): array
     {
         return [
+            'mapId' => ['integer', 'nullable', 'between:1,11'],
+            'mapLng' => ['numeric', 'nullable', 'min:-180', 'max:180'],
+            'mapLat' => ['numeric', 'nullable', 'min:-90', 'max:90'],
             'filterType' => ['string', 'nullable', 'in:whitelist,blacklist'],
             'filterKeys' => ['string', 'nullable', 'required_with:filterType'],
             'filterGroupType' => ['string', 'nullable', 'in:whitelist,blacklist'],
