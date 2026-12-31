@@ -18,6 +18,7 @@ use App\Models\TempCallbackContent;
 use App\Models\TempVerifyCode;
 use App\Utilities\InteractionUtility;
 use Carbon\Carbon;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -28,6 +29,14 @@ class CacheHelper
     const NULL_CACHE_KEY_PREFIX = 'null_key_';
     const NULL_CACHE_COUNT = 2;
     const NULL_CACHE_MINUTES = 1;
+
+    // Configs are read hundreds of times per page, so they are only read once from the cache store during a request.
+    // Models and lists are not included, the same instance would be shared by all callers.
+    const MEMO_CACHE_TAGS = [
+        'fresnsNullCount',
+        'fresnsConfigs',
+        'fresnsWebConfigs',
+    ];
 
     // cache time
     public static function fresnsCacheTimeByFileType(?int $fileType = null, ?int $specificMinutes = null, ?int $subtractMinutes = 1): Carbon
@@ -87,6 +96,14 @@ class CacheHelper
         return $cacheTime;
     }
 
+    // Cache store that remembers what was read during the current request or job.
+    // Always write and clear with it, otherwise the old value is returned until the end of the request.
+    private static function memo(): Repository
+    {
+        // Octane reuses the booted application, whatever is remembered while booting would be passed on to a request
+        return app()->isBooted() ? Cache::memo() : Cache::store();
+    }
+
     // get null cache key
     public static function getNullCacheKey(string $cacheKey): string
     {
@@ -97,7 +114,7 @@ class CacheHelper
     public static function putNullCacheCount(string $cacheKey, ?int $cacheMinutes = null): void
     {
         // only the data, forgetFresnsKey() would also reset the count
-        Cache::forget($cacheKey);
+        CacheHelper::memo()->forget($cacheKey);
 
         $nullCacheKey = CacheHelper::getNullCacheKey($cacheKey);
         $cacheTag = 'fresnsNullCount';
@@ -110,9 +127,9 @@ class CacheHelper
         if (Cache::supportsTags()) {
             $cacheTags = (array) $cacheTag;
 
-            Cache::tags($cacheTags)->put($nullCacheKey, ++$currentCacheKeyNullNum, $now);
+            CacheHelper::memo()->tags($cacheTags)->put($nullCacheKey, ++$currentCacheKeyNullNum, $now);
         } else {
-            Cache::put($nullCacheKey, ++$currentCacheKeyNullNum, $now);
+            CacheHelper::memo()->put($nullCacheKey, ++$currentCacheKeyNullNum, $now);
         }
 
         CacheHelper::addCacheItems($nullCacheKey, $cacheTag);
@@ -138,11 +155,14 @@ class CacheHelper
     {
         $cacheTags = (array) $cacheTags;
 
+        $cache = array_intersect($cacheTags, CacheHelper::MEMO_CACHE_TAGS) ? CacheHelper::memo() : Cache::store();
+
+        // the memory always claims to support tags, so ask the cache store itself
         if (Cache::supportsTags() && $cacheTags) {
-            return Cache::tags($cacheTags)->get($cacheKey);
+            return $cache->tags($cacheTags)->get($cacheKey);
         }
 
-        return Cache::get($cacheKey);
+        return $cache->get($cacheKey);
     }
 
     // cache put
@@ -166,9 +186,9 @@ class CacheHelper
         }
 
         if (Cache::supportsTags() && $cacheTags) {
-            Cache::tags($cacheTags)->put($cacheKey, $cacheData, $cacheTimeCarbon);
+            CacheHelper::memo()->tags($cacheTags)->put($cacheKey, $cacheData, $cacheTimeCarbon);
         } else {
-            Cache::put($cacheKey, $cacheData, $cacheTimeCarbon);
+            CacheHelper::memo()->put($cacheKey, $cacheData, $cacheTimeCarbon);
         }
 
         CacheHelper::addCacheItems($cacheKey, $cacheTags);
@@ -218,7 +238,7 @@ class CacheHelper
     public static function clearAllCache(): void
     {
         Artisan::call('cache:clear');
-        Cache::flush();
+        CacheHelper::memo()->flush();
 
         Artisan::call('optimize:clear');
         Artisan::call('config:cache'); // config:clear and cache
@@ -419,7 +439,7 @@ class CacheHelper
     public static function forgetFresnsTag(string $tag): void
     {
         if (Cache::supportsTags()) {
-            Cache::tags($tag)->flush();
+            CacheHelper::memo()->tags($tag)->flush();
 
             return;
         }
@@ -436,7 +456,7 @@ class CacheHelper
             $keyArr = Cache::get($tag) ?? [];
 
             foreach ($keyArr as $key => $datetime) {
-                Cache::forget($key);
+                CacheHelper::memo()->forget($key);
             }
 
             Cache::forget($tag);
@@ -454,11 +474,11 @@ class CacheHelper
         if (Cache::supportsTags() && $cacheTags) {
             $cacheTags = (array) $cacheTags;
 
-            Cache::tags($cacheTags)->forget($cacheKey);
-            Cache::tags($nullCacheTag)->forget($nullCacheKey);
+            CacheHelper::memo()->tags($cacheTags)->forget($cacheKey);
+            CacheHelper::memo()->tags($nullCacheTag)->forget($nullCacheKey);
         } else {
-            Cache::forget($cacheKey);
-            Cache::forget($nullCacheKey);
+            CacheHelper::memo()->forget($cacheKey);
+            CacheHelper::memo()->forget($nullCacheKey);
         }
     }
 
@@ -475,15 +495,15 @@ class CacheHelper
             foreach ($cacheKeys as $key) {
                 $nullCacheKey = CacheHelper::getNullCacheKey($key);
 
-                Cache::tags($cacheTags)->forget($key);
-                Cache::tags($nullCacheTag)->forget($nullCacheKey);
+                CacheHelper::memo()->tags($cacheTags)->forget($key);
+                CacheHelper::memo()->tags($nullCacheTag)->forget($nullCacheKey);
             }
         } else {
             foreach ($cacheKeys as $key) {
                 $nullCacheKey = CacheHelper::getNullCacheKey($key);
 
-                Cache::forget($key);
-                Cache::forget($nullCacheKey);
+                CacheHelper::memo()->forget($key);
+                CacheHelper::memo()->forget($nullCacheKey);
             }
         }
     }
