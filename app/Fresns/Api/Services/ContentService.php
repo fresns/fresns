@@ -31,6 +31,11 @@ class ContentService
             return null;
         }
 
+        $checkUserRolePrivateWhitelist = PermissionUtility::checkUserRolePrivateWhitelist($authUserId);
+        if ($checkUserRolePrivateWhitelist) {
+            return null;
+        }
+
         return $authUserExpiredDatetime ?? now();
     }
 
