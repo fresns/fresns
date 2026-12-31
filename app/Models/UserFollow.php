@@ -20,8 +20,8 @@ class UserFollow extends Model
     const TYPE_POST = 5;
     const TYPE_COMMENT = 6;
 
-    protected $dates = [
-        'expired_at',
+    protected $casts = [
+        'expired_at' => 'datetime',
     ];
 
     public function scopeMarkType($query, int $markType)

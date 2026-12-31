@@ -10,10 +10,7 @@ namespace App\Fresns\Api\Services;
 
 use App\Fresns\Api\Exceptions\ResponseException;
 use App\Helpers\ConfigHelper;
-use App\Helpers\PrimaryHelper;
-use App\Models\Group;
 use App\Utilities\ConfigUtility;
-use App\Utilities\InteractionUtility;
 use App\Utilities\PermissionUtility;
 
 class ContentService
@@ -67,41 +64,14 @@ class ContentService
             return;
         }
 
-        $group = PrimaryHelper::fresnsModelById('group', $groupId);
+        // same rules as the content list
+        $groupDateLimit = PermissionUtility::getGroupContentDateLimit($groupId, $authUserId);
 
-        if ($group->privacy == Group::PRIVACY_PUBLIC) {
-            return;
+        if ($groupDateLimit['code']) {
+            throw new ResponseException($groupDateLimit['code']);
         }
 
-        if (empty($authUserId)) {
-            throw new ResponseException(37104);
-        }
-
-        $userRole = PermissionUtility::getUserMainRole($authUserId);
-        $whitelistRoles = $group->permissions['private_whitelist_roles'] ?? [];
-
-        if ($whitelistRoles && in_array($userRole['id'], $whitelistRoles)) {
-            return;
-        }
-
-        $interactionStatus = InteractionUtility::getInteractionStatus(InteractionUtility::TYPE_GROUP, $groupId, $authUserId);
-
-        if (! $interactionStatus['followStatus']) {
-            throw new ResponseException(37104);
-        }
-
-        if ($group->private_end_after == Group::PRIVATE_OPTION_UNRESTRICTED) {
-            return;
-        }
-
-        if ($group->private_end_after == Group::PRIVATE_OPTION_HIDE_ALL) {
-            throw new ResponseException(37106);
-        }
-
-        $contentCreatedDatetime = strtotime($dateTime);
-        $dateLimit = strtotime($interactionStatus['followExpiryDateTime']);
-
-        if ($contentCreatedDatetime > $dateLimit) {
+        if ($groupDateLimit['datetime'] && strtotime($dateTime) > strtotime($groupDateLimit['datetime'])) {
             throw new ResponseException(37107);
         }
     }
