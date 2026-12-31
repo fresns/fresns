@@ -18,8 +18,8 @@ class CommentTimelinesDTO extends DTO
             'type' => ['string', 'nullable', 'in:all,user,group,hashtag,geotag'],
             'langTag' => ['string', 'nullable'], // comments->lang_tag
             'contentType' => ['string', 'nullable'],
-            'sincePid' => ['string', 'nullable'],
-            'beforePid' => ['string', 'nullable'],
+            'sinceCid' => ['string', 'nullable'],
+            'beforeCid' => ['string', 'nullable'],
             'mapId' => ['integer', 'nullable', 'between:1,11'],
             'mapLng' => ['numeric', 'nullable', 'min:-180', 'max:180'],
             'mapLat' => ['numeric', 'nullable', 'min:-90', 'max:90'],
