@@ -430,8 +430,13 @@ class PostController extends Controller
             }
         }
 
+        // group datetime limit
+        $postQuery->when($groupDateLimit, function ($query, $value) {
+            $query->where('created_at', '<=', $value);
+        });
+
         // datetime limit
-        $dateLimit = $groupDateLimit ?? ContentService::getContentDateLimit($authUserId, $authUser?->expired_at);
+        $dateLimit = ContentService::getContentDateLimit($authUserId, $authUser?->expired_at);
         $postQuery->when($dateLimit, function ($query, $value) {
             $query->where('created_at', '<=', $value);
         });

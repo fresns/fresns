@@ -507,8 +507,13 @@ class CommentController extends Controller
             }
         }
 
+        // group datetime limit
+        $commentQuery->when($groupDateLimit, function ($query, $value) {
+            $query->where('created_at', '<=', $value);
+        });
+
         // datetime limit
-        $dateLimit = $groupDateLimit ?? ContentService::getContentDateLimit($authUserId, $authUser?->expired_at);
+        $dateLimit = ContentService::getContentDateLimit($authUserId, $authUser?->expired_at);
         $commentQuery->when($dateLimit, function ($query, $value) {
             $query->where('created_at', '<=', $value);
         });
