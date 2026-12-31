@@ -191,6 +191,8 @@ class CommentController extends Controller
             });
         });
 
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $commentQuery);
+
         $commentQuery->when($filterHashtagIds, function ($query, $value) {
             $query->where(function ($postQuery) use ($value) {
                 $postQuery->whereDoesntHave('hashtagUsages')->orWhereHas('hashtagUsages', function ($query) use ($value) {
@@ -1126,6 +1128,8 @@ class CommentController extends Controller
                 $query->whereNotIn('group_id', $value);
             });
         });
+
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $commentQuery);
 
         // nearby
         $nearbyConfig = ConfigHelper::fresnsConfigByItemKeys([

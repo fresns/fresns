@@ -8,6 +8,7 @@
 
 namespace App\Utilities;
 
+use App\Fresns\Api\Services\ContentService;
 use App\Helpers\CacheHelper;
 use App\Helpers\ConfigHelper;
 use App\Helpers\DateHelper;
@@ -740,6 +741,7 @@ class DetailUtility
         if ($postDetail['quotedPost'] && $viewType != 'quoted') {
             $quotedPostOptions = [
                 'viewType' => 'quoted',
+                'checkPermissions' => $options['checkPermissions'] ?? false,
                 'isPreviewLikeUsers' => false,
                 'isPreviewComments' => false,
                 'filter' => [
@@ -792,7 +794,9 @@ class DetailUtility
                 ],
             ];
 
-            $postDetail['previewComments'] = self::getPostPreviewComments($post, $previewConfig['preview_post_comments'], $langTag, $previewCommentOptions);
+            $viewLimit = ($options['checkPermissions'] ?? false) ? self::getContentViewLimit($post->group_id, $authUserId) : [];
+
+            $postDetail['previewComments'] = self::getPostPreviewComments($post, $previewConfig['preview_post_comments'], $langTag, $previewCommentOptions, $viewLimit);
         }
 
         // authUserId
@@ -1081,6 +1085,15 @@ class DetailUtility
         $isPreviewLikeUsers = $options['isPreviewLikeUsers'] ?? false;
         $isPreviewComments = $options['isPreviewComments'] ?? false;
 
+        // view limit
+        $checkPermissions = $options['checkPermissions'] ?? false;
+        $viewLimit = [];
+        if ($checkPermissions) {
+            $groupId = PrimaryHelper::fresnsModelById('post', $comment->post_id)?->group_id;
+
+            $viewLimit = self::getContentViewLimit($groupId, $authUserId);
+        }
+
         // get preview like users
         if ($isPreviewLikeUsers && $previewConfig['preview_comment_like_users'] != 0) {
             $previewLikeUserOptions = [
@@ -1104,7 +1117,7 @@ class DetailUtility
                 ],
             ];
 
-            $commentDetail['previewComments'] = self::getCommentPreviewComments($comment, $previewConfig['preview_comment_replies'], $langTag, $previewCommentOptions);
+            $commentDetail['previewComments'] = self::getCommentPreviewComments($comment, $previewConfig['preview_comment_replies'], $langTag, $previewCommentOptions, $viewLimit);
         }
 
         // detail content
@@ -1147,8 +1160,7 @@ class DetailUtility
         $commentDetail['interaction'] = array_replace($commentDetail['interaction'], $interactionStatus);
 
         // checkPermissions
-        $checkPermissions = $options['checkPermissions'] ?? false;
-        if ($checkPermissions && $commentPrivacy == 'private') {
+        if ($checkPermissions && ($commentPrivacy == 'private' || self::isExceedViewLimit($comment->created_at, $viewLimit))) {
             $newContent = [
                 'content' => null,
                 'isBrief' => false,
@@ -1177,6 +1189,7 @@ class DetailUtility
         if ($outputReplyToPost && $commentDetail['replyInfo']['post']) {
             $replyToPostOptions = [
                 'viewType' => 'quoted',
+                'checkPermissions' => $checkPermissions,
                 'filter' => [
                     'type' => $options['filterReplyToPost']['type'] ?? null,
                     'keys' => $options['filterReplyToPost']['keys'] ?? null,
@@ -1188,6 +1201,7 @@ class DetailUtility
         if ($outputReplyToComment && $commentDetail['replyInfo']['comment']) {
             $replyToCommentOptions = [
                 'viewType' => 'quoted',
+                'checkPermissions' => $checkPermissions,
                 'filter' => [
                     'type' => $options['filterReplyToComment']['type'] ?? null,
                     'keys' => $options['filterReplyToComment']['keys'] ?? null,
@@ -1709,6 +1723,38 @@ class DetailUtility
         return $postDetail;
     }
 
+    // get content view limit, same rules as ContentService::checkUserContentViewPerm() and checkGroupContentViewPerm()
+    private static function getContentViewLimit(?int $groupId = null, ?int $authUserId = null): array
+    {
+        $viewLimit = PermissionUtility::getGroupContentDateLimit($groupId, $authUserId);
+
+        if (empty($authUserId)) {
+            return $viewLimit;
+        }
+
+        // private site, the earlier date applies
+        $authUser = PrimaryHelper::fresnsModelById('user', $authUserId);
+        $siteDateLimit = ContentService::getContentDateLimit($authUserId, $authUser?->expired_at);
+
+        if ($siteDateLimit && (empty($viewLimit['datetime']) || strtotime($siteDateLimit) < strtotime($viewLimit['datetime']))) {
+            $viewLimit['datetime'] = $siteDateLimit;
+        }
+
+        return $viewLimit;
+    }
+
+    // whether the content exceeds the view limit
+    private static function isExceedViewLimit(mixed $createdAt, ?array $viewLimit = []): bool
+    {
+        if ($viewLimit['code'] ?? 0) {
+            return true;
+        }
+
+        $dateLimit = $viewLimit['datetime'] ?? null;
+
+        return $dateLimit && strtotime($createdAt) > strtotime($dateLimit);
+    }
+
     // handle post permissions
     private static function handlePostPermissions(array $postDetail, Post $post, string $viewType, ?int $authUserId = null): array
     {
@@ -1729,19 +1775,10 @@ class DetailUtility
             ],
         ];
 
-        // groupDateLimit
-        $groupDateLimit = PermissionUtility::getGroupContentDateLimit($post->group_id, $authUserId);
-        if ($groupDateLimit['code'] == 37104) {
+        // view limit
+        $viewLimit = self::getContentViewLimit($post->group_id, $authUserId);
+        if (self::isExceedViewLimit($post->created_at, $viewLimit)) {
             return array_replace($postDetail, $newContent);
-        }
-
-        if ($groupDateLimit['datetime']) {
-            $postTime = strtotime($post->created_at);
-            $dateLimit = strtotime($groupDateLimit['datetime']);
-
-            if ($postTime > $dateLimit) {
-                return array_replace($postDetail, $newContent);
-            }
         }
 
         // readConfig
@@ -1863,8 +1900,27 @@ class DetailUtility
         return $userList;
     }
 
+    // handle preview comments permissions
+    private static function handlePreviewCommentsPermissions(array $commentList, ?array $viewLimit = []): array
+    {
+        if ($viewLimit['code'] ?? 0) {
+            return [];
+        }
+
+        if (empty($viewLimit['datetime']) || strtotime($viewLimit['datetime']) > time()) {
+            return $commentList;
+        }
+
+        // the preview list is cached for all users, so it is filtered after reading
+        return array_values(array_filter($commentList, function ($comment) use ($viewLimit) {
+            $commentModel = PrimaryHelper::fresnsModelByFsid('comment', $comment['cid']);
+
+            return $commentModel && ! self::isExceedViewLimit($commentModel->created_at, $viewLimit);
+        }));
+    }
+
     // get post preview comments
-    private static function getPostPreviewComments(Post $post, int $limit, string $langTag, ?array $options = []): ?array
+    private static function getPostPreviewComments(Post $post, int $limit, string $langTag, ?array $options = [], ?array $viewLimit = []): ?array
     {
         $previewConfig = ConfigHelper::fresnsConfigByItemKeys([
             'preview_post_comments_type',
@@ -1891,6 +1947,7 @@ class DetailUtility
             $commentQuery = Comment::has('author')
                 ->where('post_id', $post->id)
                 ->where('top_parent_id', 0)
+                ->where('privacy_state', Comment::PRIVACY_PUBLIC)
                 ->isEnabled()
                 ->limit($limit);
 
@@ -1928,6 +1985,8 @@ class DetailUtility
             CacheHelper::put($commentList, $cacheKey, $cacheTag, 10, 10);
         }
 
+        $commentList = self::handlePreviewCommentsPermissions($commentList, $viewLimit);
+
         // filter
         $filterType = $options['filter']['type'] ?? null;
         $filterKeys = $options['filter']['keys'] ?? null;
@@ -1946,7 +2005,7 @@ class DetailUtility
     }
 
     // get comment preview comments
-    private static function getCommentPreviewComments(Comment $comment, int $limit, string $langTag, ?array $options = []): ?array
+    private static function getCommentPreviewComments(Comment $comment, int $limit, string $langTag, ?array $options = [], ?array $viewLimit = []): ?array
     {
         $cacheKey = "fresns_detail_comment_{$comment->id}_preview_comments_{$langTag}";
         $cacheTag = 'fresnsComments';
@@ -1963,7 +2022,7 @@ class DetailUtility
         if (empty($commentList)) {
             $previewConfig = ConfigHelper::fresnsConfigByItemKey('preview_comment_replies_type');
 
-            $commentQuery = Comment::has('author')->where('top_parent_id', $comment->id)->isEnabled();
+            $commentQuery = Comment::has('author')->where('top_parent_id', $comment->id)->where('privacy_state', Comment::PRIVACY_PUBLIC)->isEnabled();
 
             if ($previewConfig == 'like') {
                 $commentQuery->orderByDesc('like_count');
@@ -1994,6 +2053,8 @@ class DetailUtility
 
             CacheHelper::put($commentList, $cacheKey, $cacheTag, 10, 10);
         }
+
+        $commentList = self::handlePreviewCommentsPermissions($commentList, $viewLimit);
 
         // filter
         $filterType = $options['filter']['type'] ?? null;

@@ -116,6 +116,8 @@ class TimelineService
             $geotagPostQuery->whereNotIn('group_id', $filterGroupIds);
             $digestPostQuery->whereNotIn('group_id', $filterGroupIds);
         }
+        // expired group follow
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $userPostQuery, $groupPostQuery, $hashtagPostQuery, $geotagPostQuery, $digestPostQuery);
         // block hashtag
         if ($blockHashtagIds) {
             $userPostQuery->where(function ($query) use ($blockHashtagIds) {
@@ -263,6 +265,8 @@ class TimelineService
             $query->whereNotIn('group_id', $value);
         });
 
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $postQuery);
+
         $postQuery->when($blockHashtagIds, function ($query, $value) {
             $query->where(function ($postQuery) use ($value) {
                 $postQuery->whereDoesntHave('hashtagUsages')->orWhereHas('hashtagUsages', function ($query) use ($value) {
@@ -339,6 +343,8 @@ class TimelineService
 
         $followGroupIds = InteractionUtility::getFollowIdArr(InteractionUtility::TYPE_GROUP, $authUserId);
         $postQuery->whereIn('group_id', $followGroupIds);
+
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $postQuery);
 
         // is_enabled
         $postQuery->where(function ($query) use ($authUserId) {
@@ -462,6 +468,8 @@ class TimelineService
             $query->whereNotIn('group_id', $value);
         });
 
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $postQuery);
+
         $postQuery->when($blockGeotagIds, function ($query, $value) {
             $query->whereNotIn('geotag_id', $value);
         });
@@ -553,6 +561,8 @@ class TimelineService
         $postQuery->when($filterGroupIds, function ($query, $value) {
             $query->whereNotIn('group_id', $value);
         });
+
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $postQuery);
 
         $postQuery->when($blockHashtagIds, function ($query, $value) {
             $query->where(function ($postQuery) use ($value) {
@@ -736,6 +746,8 @@ class TimelineService
                 $query->whereNotIn('group_id', $filterGroupIds);
             });
         }
+        // expired group follow
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $userCommentQuery, $groupCommentQuery, $hashtagCommentQuery, $geotagCommentQuery, $digestCommentQuery);
         // block hashtag
         if ($blockHashtagIds) {
             $userCommentQuery->where(function ($query) use ($blockHashtagIds) {
@@ -901,6 +913,8 @@ class TimelineService
             });
         });
 
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $commentQuery);
+
         $commentQuery->when($blockHashtagIds, function ($query, $value) {
             $query->where(function ($commentQuery) use ($value) {
                 $commentQuery->whereDoesntHave('hashtagUsages')->orWhereHas('hashtagUsages', function ($query) use ($value) {
@@ -983,6 +997,8 @@ class TimelineService
         $commentQuery->whereHas('post', function ($query) use ($followGroupIds) {
             $query->whereIn('group_id', $followGroupIds);
         });
+
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $commentQuery);
 
         // is_enabled
         $commentQuery->where(function ($query) use ($authUserId) {
@@ -1127,6 +1143,8 @@ class TimelineService
             });
         });
 
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $commentQuery);
+
         $commentQuery->when($blockGeotagIds, function ($query, $value) {
             $query->whereNotIn('geotag_id', $value);
         });
@@ -1232,6 +1250,8 @@ class TimelineService
                 $query->whereNotIn('group_id', $value);
             });
         });
+
+        PermissionUtility::filterGroupContentByDateLimit($authUserId, $commentQuery);
 
         $commentQuery->when($blockHashtagIds, function ($query, $value) {
             $query->where(function ($commentQuery) use ($value) {

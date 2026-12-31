@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Models\UserFollow;
 use App\Models\UserRole;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 
 class PermissionUtility
@@ -281,6 +282,69 @@ class PermissionUtility
         $checkResp['datetime'] = $interactionStatus['followExpiryDateTime'];
 
         return $checkResp;
+    }
+
+    // get the date limits of the private groups followed by the user, only groups that are limited now
+    // [groupId => datetime], content after the datetime cannot be viewed, null means that no content can be viewed
+    public static function getGroupContentDateLimitArr(?int $userId = null): array
+    {
+        if (empty($userId)) {
+            return [];
+        }
+
+        $privateGroupIds = InteractionUtility::getPrivateGroupIdArr();
+        $followGroupIds = InteractionUtility::getFollowIdArr(InteractionUtility::TYPE_GROUP, $userId);
+
+        // not cached, because the follow can expire at any time
+        $dateLimits = [];
+        foreach (array_intersect($privateGroupIds, $followGroupIds) as $groupId) {
+            $checkLimit = PermissionUtility::getGroupContentDateLimit($groupId, $userId);
+
+            if ($checkLimit['code']) {
+                $dateLimits[$groupId] = null;
+
+                continue;
+            }
+
+            if ($checkLimit['datetime'] && strtotime($checkLimit['datetime']) < time()) {
+                $dateLimits[$groupId] = $checkLimit['datetime'];
+            }
+        }
+
+        return $dateLimits;
+    }
+
+    // exclude the content of private groups that the user can no longer view, for post and comment queries
+    public static function filterGroupContentByDateLimit(?int $userId, Builder ...$queries): void
+    {
+        $dateLimits = PermissionUtility::getGroupContentDateLimitArr($userId);
+
+        if (empty($dateLimits)) {
+            return;
+        }
+
+        foreach ($queries as $query) {
+            $createdAt = $query->getModel()->getTable().'.created_at';
+
+            $condition = function ($query) use ($dateLimits, $createdAt) {
+                foreach ($dateLimits as $groupId => $datetime) {
+                    $query->where(function ($query) use ($groupId, $datetime, $createdAt) {
+                        $query->where('group_id', '!=', $groupId);
+
+                        if ($datetime) {
+                            $query->orWhere($createdAt, '<=', $datetime);
+                        }
+                    });
+                }
+            };
+
+            // the group of a comment is the group of its post
+            if ($query->getModel() instanceof Comment) {
+                $query->whereHas('post', $condition);
+            } else {
+                $query->where($condition);
+            }
+        }
     }
 
     // get primary ids
