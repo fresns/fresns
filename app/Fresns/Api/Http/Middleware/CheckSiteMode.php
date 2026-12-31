@@ -47,11 +47,14 @@ class CheckSiteMode
             throw new ResponseException(35306);
         }
 
+        // not expired
+        if (! $authUser->expired_at->isPast()) {
+            return $next($request);
+        }
+
         $currentRouteName = \request()->route()->getName();
 
-        $expired = $authUser->expired_at->isPast();
-
-        if ($modeConfig['site_private_end_after'] == 1 && $expired) {
+        if ($modeConfig['site_private_end_after'] == 1) {
             $disableList = config('FsApiBlacklist.disableByContentNotVisible');
 
             if (in_array($currentRouteName, $disableList)) {
